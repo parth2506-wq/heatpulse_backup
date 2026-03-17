@@ -1,0 +1,51 @@
+import './index.css';
+import Sidebar from './components/Sidebar';
+import TopBar from './components/TopBar';
+import Dashboard from './components/Dashboard';
+
+export default function App() {
+  return (
+    <div style={{
+      display: 'grid',
+      gridTemplateColumns: '240px 1fr',
+      height: '100vh',
+      width: '100vw',
+      overflow: 'hidden',
+      background: 'var(--bg-base)',
+      position: 'relative',
+    }}>
+      {/* Ambient background orbs */}
+      <div style={{
+        position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden',
+      }}>
+        <div style={{
+          position: 'absolute', width: '600px', height: '600px',
+          borderRadius: '50%', top: '-200px', left: '-100px',
+          background: 'radial-gradient(circle, rgba(0,201,177,0.12) 0%, transparent 70%)',
+          animation: 'pulse-orb 8s ease-in-out infinite',
+        }} />
+        <div style={{
+          position: 'absolute', width: '500px', height: '500px',
+          borderRadius: '50%', bottom: '-150px', right: '-100px',
+          background: 'radial-gradient(circle, rgba(204,102,255,0.10) 0%, transparent 70%)',
+          animation: 'pulse-orb 10s ease-in-out infinite 3s',
+        }} />
+        <div style={{
+          position: 'absolute', width: '400px', height: '400px',
+          borderRadius: '50%', top: '40%', left: '40%',
+          background: 'radial-gradient(circle, rgba(239,68,68,0.07) 0%, transparent 70%)',
+          animation: 'pulse-orb 12s ease-in-out infinite 5s',
+        }} />
+      </div>
+
+      {/* Sidebar */}
+      <Sidebar />
+
+      {/* Right column: TopBar + Dashboard */}
+      <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
+        <TopBar />
+        <Dashboard />
+      </div>
+    </div>
+  );
+}

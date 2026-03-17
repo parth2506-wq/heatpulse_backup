@@ -1,0 +1,134 @@
+import { Bell, X, ArrowRight } from 'lucide-react';
+import { useState } from 'react';
+
+const alerts = [
+    {
+        id: 1,
+        zone: 'Zone C',
+        severity: 'CRITICAL',
+        details: '38.4°C · Surf 52°C',
+        time: '2 minutes ago',
+        color: '#ef4444',
+        badgeBg: 'rgba(239,68,68,0.2)',
+        cardClass: 'glass-red',
+        ping: true,
+    },
+    {
+        id: 2,
+        zone: 'Zone F',
+        severity: 'WARNING',
+        details: '36.1°C · Risk 82/100',
+        time: '5 minutes ago',
+        color: '#f97316',
+        badgeBg: 'rgba(249,115,22,0.18)',
+        cardClass: 'glass-3',
+    },
+    {
+        id: 3,
+        zone: 'Zone B',
+        severity: 'WATCH',
+        details: '34.2°C · Rising trend',
+        time: '12 minutes ago',
+        color: '#f59e0b',
+        badgeBg: 'rgba(245,158,11,0.15)',
+        cardClass: 'glass-3',
+    },
+];
+
+export default function AlertsPanel() {
+    const [visible, setVisible] = useState(true);
+    const [dismissed, setDismissed] = useState([]);
+
+    if (!visible) return null;
+
+    const active = alerts.filter(a => !dismissed.includes(a.id));
+
+    return (
+        <div
+            className="glass-pop"
+            style={{
+                position: 'fixed',
+                top: '88px',
+                right: '20px',
+                width: '320px',
+                zIndex: 60,
+                borderRadius: '16px',
+                overflow: 'hidden',
+                boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
+            }}
+        >
+            {/* Header */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Bell size={16} style={{ color: '#ef4444', filter: 'drop-shadow(0 0 5px #ef4444)' }} className="animate-glow-red" />
+                    <span style={{ fontSize: '14px', fontWeight: 600 }}>Live Alerts</span>
+                    <div style={{ padding: '2px 7px', borderRadius: '9999px', fontSize: '11px', fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.2)' }}>
+                        {active.length}
+                    </div>
+                </div>
+                <button
+                    onClick={() => setVisible(false)}
+                    style={{ width: '28px', height: '28px', borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', background: 'rgba(255,255,255,0.05)' }}
+                >
+                    <X size={14} />
+                </button>
+            </div>
+
+            {/* Alert cards */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px' }}>
+                {active.map(({ id, zone, severity, details, time, color, badgeBg, cardClass, ping }) => (
+                    <div
+                        key={id}
+                        className={cardClass}
+                        style={{
+                            borderRadius: '10px',
+                            padding: '10px 12px',
+                            borderLeft: `3px solid ${color}`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                        }}
+                    >
+                        {/* Ping dot */}
+                        <div style={{ position: 'relative', flexShrink: 0, width: '8px', height: '8px' }}>
+                            <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: color }} />
+                            {ping && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `${color}80` }} className="animate-ping" />}
+                        </div>
+
+                        {/* Text */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                                <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{zone}</span>
+                                <span style={{
+                                    fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '9999px',
+                                    color, background: badgeBg, border: `1px solid ${color}40`,
+                                }}>{severity}</span>
+                            </div>
+                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>{details}</div>
+                            <div style={{ fontSize: '10px', color: '#475569', marginTop: '2px' }}>{time}</div>
+                        </div>
+
+                        {/* Dismiss */}
+                        <button
+                            onClick={() => setDismissed(d => [...d, id])}
+                            style={{ width: '22px', height: '22px', borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', background: 'rgba(255,255,255,0.04)', flexShrink: 0 }}
+                        >
+                            <X size={11} />
+                        </button>
+                    </div>
+                ))}
+            </div>
+
+            {/* Footer */}
+            <div style={{ padding: '10px 16px', borderTop: '1px solid rgba(255,255,255,0.06)', display: 'flex', justifyContent: 'flex-end' }}>
+                <button style={{
+                    display: 'flex', alignItems: 'center', gap: '4px',
+                    background: 'none', border: 'none', cursor: 'pointer',
+                    fontSize: '12px', color: '#00C9B1', fontWeight: 500,
+                }}>
+                    View all alerts <ArrowRight size={12} />
+                </button>
+            </div>
+        </div>
+    );
+}

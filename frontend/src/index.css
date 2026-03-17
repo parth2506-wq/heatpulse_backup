@@ -1,0 +1,222 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --teal: #00C9B1;
+  --purple: #CC66FF;
+  --red: #ef4444;
+  --orange: #f97316;
+  --amber: #f59e0b;
+  --blue: #3b82f6;
+  --white: #f8fafc;
+  --muted: #64748b;
+  --faint: #1e293b;
+  --bg-deep: #020817;
+  --bg-base: #0a0f1e;
+  --bg-surface: #0d1426;
+}
+
+html, body, #root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  background-color: var(--bg-base);
+  color: var(--white);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Glass Tiers ─── */
+.glass-1 {
+  background: rgba(255,255,255,0.03);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.glass-2 {
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+
+.glass-3 {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px) saturate(140%);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+.glass-pop {
+  background: rgba(10,15,30,0.85);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 1px solid rgba(255,255,255,0.12);
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+
+.glass-teal {
+  background: rgba(0,201,177,0.10);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(0,201,177,0.25);
+  box-shadow: 0 4px 16px rgba(0,201,177,0.15), inset 0 1px 0 rgba(0,201,177,0.12);
+}
+
+.glass-red {
+  background: rgba(239,68,68,0.08);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(239,68,68,0.20);
+  box-shadow: 0 4px 16px rgba(239,68,68,0.10), inset 0 1px 0 rgba(239,68,68,0.08);
+}
+
+.glass-purple {
+  background: rgba(204,102,255,0.10);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(204,102,255,0.25);
+  box-shadow: 0 4px 20px rgba(204,102,255,0.15), inset 0 1px 0 rgba(204,102,255,0.12);
+}
+
+.glass-orange {
+  background: rgba(249,115,22,0.08);
+  border: 1px solid rgba(249,115,22,0.20);
+  box-shadow: 0 4px 16px rgba(249,115,22,0.10);
+}
+
+.glass-amber {
+  background: rgba(245,158,11,0.08);
+  border: 1px solid rgba(245,158,11,0.20);
+  box-shadow: 0 4px 16px rgba(245,158,11,0.10);
+}
+
+/* ─── Hover card lift ─── */
+.card-hover {
+  transition: transform 300ms cubic-bezier(0.4,0,0.2,1), box-shadow 300ms ease, background 300ms ease;
+}
+.card-hover:hover {
+  transform: translateY(-2px) scale(1.005);
+  background: rgba(255,255,255,0.08);
+  box-shadow: 0 16px 48px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.14);
+}
+
+/* ─── Gradient Text ─── */
+.gradient-text {
+  background: linear-gradient(135deg, var(--teal), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ─── Animations ─── */
+@keyframes pulse-orb {
+  0%, 100% { opacity: 0.25; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.05); }
+}
+
+@keyframes ping {
+  75%, 100% { transform: scale(2.2); opacity: 0; }
+}
+
+@keyframes shimmer {
+  0% { transform: translateX(-100%) skewX(-15deg); }
+  100% { transform: translateX(300%) skewX(-15deg); }
+}
+
+@keyframes floatUp {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes glow-teal-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(0,201,177,0.4); }
+  50% { box-shadow: 0 0 20px rgba(0,201,177,0.7); }
+}
+
+@keyframes glow-red-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 20px rgba(239,68,68,0.7); }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-ping {
+  animation: ping 1.5s cubic-bezier(0,0,0.2,1) infinite;
+}
+
+.animate-float {
+  animation: floatUp 4s ease-in-out infinite;
+}
+
+.animate-glow-teal {
+  animation: glow-teal-pulse 2s ease-in-out infinite;
+}
+
+.animate-glow-red {
+  animation: glow-red-pulse 2s ease-in-out infinite;
+}
+
+/* shimmer on glass-2 cards */
+.shimmer-card {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.04), transparent);
+  animation: shimmer 4s ease infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 2px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(0,201,177,0.4); }
+
+/* ─── Range slider ─── */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 8px rgba(0,201,177,0.5), 0 0 0 3px rgba(0,201,177,0.2);
+  cursor: pointer;
+  transition: transform 200ms, box-shadow 200ms;
+}
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+  box-shadow: 0 0 16px rgba(0,201,177,0.7), 0 0 0 4px rgba(0,201,177,0.3);
+}
