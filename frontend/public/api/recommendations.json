@@ -1,0 +1,38 @@
+[
+    {
+        "id": 1,
+        "title": "Cool Roofs Initiative",
+        "desc": "High albedo coating for 120 buildings.",
+        "priority": "CRITICAL",
+        "badgeBg": "rgba(239,68,68,0.2)",
+        "color": "#ef4444",
+        "icon": "Sun"
+    },
+    {
+        "id": 2,
+        "title": "Plant 500 Trees",
+        "desc": "Focus on main arteries and parks.",
+        "priority": "HIGH",
+        "badgeBg": "rgba(249,115,22,0.18)",
+        "color": "#f97316",
+        "icon": "TreeDeciduous"
+    },
+    {
+        "id": 3,
+        "title": "Shade Infrastructure",
+        "desc": "Install canopies over 5 bus stops.",
+        "priority": "MEDIUM",
+        "badgeBg": "rgba(245,158,11,0.15)",
+        "color": "#f59e0b",
+        "icon": "Umbrella"
+    },
+    {
+        "id": 4,
+        "title": "Green Roof Subsidies",
+        "desc": "For commercial buildings > 10k sqft.",
+        "priority": "LOW",
+        "badgeBg": "rgba(0,201,177,0.15)",
+        "color": "#00C9B1",
+        "icon": "Droplets"
+    }
+]

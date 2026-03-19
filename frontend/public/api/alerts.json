@@ -1,0 +1,33 @@
+[
+    {
+        "id": 1,
+        "zone": "Zone C",
+        "severity": "CRITICAL",
+        "details": "38.4°C · Surf 52°C",
+        "time": "2 minutes ago",
+        "color": "#ef4444",
+        "badgeBg": "rgba(239,68,68,0.2)",
+        "cardClass": "glass-red",
+        "ping": true
+    },
+    {
+        "id": 2,
+        "zone": "Zone F",
+        "severity": "WARNING",
+        "details": "36.1°C · Risk 82/100",
+        "time": "5 minutes ago",
+        "color": "#f97316",
+        "badgeBg": "rgba(249,115,22,0.18)",
+        "cardClass": "glass-3"
+    },
+    {
+        "id": 3,
+        "zone": "Zone B",
+        "severity": "WATCH",
+        "details": "34.2°C · Rising trend",
+        "time": "12 minutes ago",
+        "color": "#f59e0b",
+        "badgeBg": "rgba(245,158,11,0.15)",
+        "cardClass": "glass-3"
+    }
+]

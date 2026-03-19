@@ -1,0 +1,74 @@
+[
+    {
+        "id": "A",
+        "temp": 21.3,
+        "status": "NORMAL",
+        "humidity": 55,
+        "lux": 210,
+        "surface": 28,
+        "risk": 18
+    },
+    {
+        "id": "B",
+        "temp": 34.2,
+        "status": "HOTSPOT",
+        "humidity": 38,
+        "lux": 780,
+        "surface": 44,
+        "risk": 71
+    },
+    {
+        "id": "C",
+        "temp": 38.4,
+        "status": "HOTSPOT",
+        "humidity": 32,
+        "lux": 920,
+        "surface": 52,
+        "risk": 92
+    },
+    {
+        "id": "D",
+        "temp": 27.8,
+        "status": "NORMAL",
+        "humidity": 48,
+        "lux": 440,
+        "surface": 34,
+        "risk": 35
+    },
+    {
+        "id": "E",
+        "temp": 29.1,
+        "status": "NORMAL",
+        "humidity": 45,
+        "lux": 510,
+        "surface": 36,
+        "risk": 42
+    },
+    {
+        "id": "F",
+        "temp": 36.1,
+        "status": "HOTSPOT",
+        "humidity": 35,
+        "lux": 850,
+        "surface": 48,
+        "risk": 82
+    },
+    {
+        "id": "G",
+        "temp": 25.4,
+        "status": "NORMAL",
+        "humidity": 50,
+        "lux": 320,
+        "surface": 31,
+        "risk": 28
+    },
+    {
+        "id": "H",
+        "temp": 31.5,
+        "status": "WARNING",
+        "humidity": 42,
+        "lux": 620,
+        "surface": 40,
+        "risk": 58
+    }
+]

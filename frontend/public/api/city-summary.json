@@ -1,0 +1,9 @@
+{
+    "avgTemp": 31.4,
+    "avgTempDelta": 1.2,
+    "activeHotspots": 4,
+    "hotspotsDelta": 1,
+    "sensorsOnline": 12,
+    "sensorsTotal": 12,
+    "heatRiskScore": 78
+}
