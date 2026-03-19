@@ -1,43 +1,62 @@
-import { Flame, Maximize2 } from 'lucide-react';
+import { Flame, Maximize2, Clock } from 'lucide-react';
 import { useState } from 'react';
 
 const COLS = 26;
 const ROWS = 14;
 
-// Generate cell data with region-based coloring
-function getCellData(row, col) {
-    // NW cool zone (rows 0-3, cols 0-6)
-    if (row <= 3 && col <= 6) {
-        const blues = ['#1e3a8a', '#1d4ed8', '#1e40af', '#1d4ed8', '#1e3a8a'];
-        return { color: blues[(row + col) % blues.length], glow: null, zone: null };
+const COLOR_MAPPINGS = {
+    blues: ['#0f172a', '#1e3a8a', '#1d4ed8', '#1e40af', '#3b82f6'],
+    aquas: ['#082f49', '#0c4a6e', '#0ea5e9', '#0369a1', '#38bdf8'],
+    teals: ['#042f2e', '#134e4a', '#00C9B1', '#0d9488', '#2dd4bf'],
+    yellows: ['#422006', '#713f12', '#eab308', '#a16207', '#fde047'],
+    oranges: ['#431407', '#7c2d12', '#f97316', '#c2410c', '#fdba74'],
+    reds: ['#450a0a', '#7f1d1d', '#ef4444', '#b91c1c', '#f87171'],
+    darkReds: ['#450a0a', '#7f1d1d', '#991b1b', '#dc2626', '#b91c1c']
+};
+
+function getCellData(row, col, timeIndex) {
+    let heatFactor = 0;
+    if (timeIndex <= 6) heatFactor = -2;
+    else if (timeIndex <= 9) heatFactor = -1;
+    else if (timeIndex <= 12) heatFactor = 0;
+    else if (timeIndex <= 16) heatFactor = 1;
+    else if (timeIndex <= 19) heatFactor = 0;
+    else heatFactor = -1;
+
+    let basePalette = 'teals';
+    let zone = null;
+    let baseGlow = null;
+
+    if (row <= 3 && col <= 6) { basePalette = 'blues'; zone = 'A'; }
+    else if (row >= 8 && col >= 18) { basePalette = 'aquas'; zone = 'H'; }
+    else if (row >= 2 && row <= 6 && col >= 10 && col <= 15) { basePalette = 'reds'; zone = 'C'; baseGlow = 'rgba(239,68,68,0.8)'; }
+    else if (row >= 9 && row <= 12 && col >= 3 && col <= 7) { basePalette = 'oranges'; zone = 'F'; baseGlow = 'rgba(249,115,22,0.7)'; }
+    else if (row >= 1 && row <= 4 && col >= 19 && col <= 23) { basePalette = 'reds'; zone = 'B'; baseGlow = 'rgba(239,68,68,0.6)'; }
+    else {
+        const t = (row * COLS + col) / (ROWS * COLS);
+        if (t < 0.25) basePalette = 'teals';
+        else if (t < 0.45) basePalette = 'aquas';
+        else if (t < 0.6) basePalette = 'yellows';
+        else if (t < 0.72) basePalette = 'yellows';
+        else basePalette = 'oranges';
     }
-    // SE water zone (rows 8-13, cols 18-25)
-    if (row >= 8 && col >= 18) {
-        const aquas = ['#0c4a6e', '#0ea5e9', '#0369a1', '#0ea5e9', '#075985'];
-        return { color: aquas[(row + col) % aquas.length], glow: null, zone: null };
-    }
-    // Zone C hotspot (rows 2-6, cols 10-15)
-    if (row >= 2 && row <= 6 && col >= 10 && col <= 15) {
-        const reds = ['#ef4444', '#dc2626', '#b91c1c', '#ef4444', '#dc2626'];
-        return { color: reds[(row + col) % reds.length], glow: 'rgba(239,68,68,0.8)', zone: 'C' };
-    }
-    // Zone F hotspot (rows 9-12, cols 3-7)
-    if (row >= 9 && row <= 12 && col >= 3 && col <= 7) {
-        const orgs = ['#f97316', '#ef4444', '#f97316', '#dc2626'];
-        return { color: orgs[(row + col) % orgs.length], glow: 'rgba(249,115,22,0.7)', zone: 'F' };
-    }
-    // Zone B hotspot (rows 1-4, cols 19-23)
-    if (row >= 1 && row <= 4 && col >= 19 && col <= 23) {
-        const reds2 = ['#ef4444', '#f97316', '#dc2626', '#f97316'];
-        return { color: reds2[(row + col) % reds2.length], glow: 'rgba(239,68,68,0.6)', zone: 'B' };
-    }
-    // Residential with gradient teal→yellow
-    const t = (row * COLS + col) / (ROWS * COLS);
-    if (t < 0.25) return { color: '#00C9B1', glow: null, zone: null };
-    if (t < 0.45) return { color: '#22d3ee', glow: null, zone: null };
-    if (t < 0.6) return { color: '#86efac', glow: null, zone: null };
-    if (t < 0.72) return { color: '#bef264', glow: null, zone: null };
-    return { color: '#eab308', glow: null, zone: null };
+
+    const paletteNameList = ['blues', 'aquas', 'teals', 'yellows', 'oranges', 'reds', 'darkReds'];
+    let idx = paletteNameList.indexOf(basePalette);
+    idx = Math.max(0, Math.min(paletteNameList.length - 1, idx + heatFactor));
+    const finalPalette = COLOR_MAPPINGS[paletteNameList[idx]];
+
+    const color = finalPalette[(row + col) % finalPalette.length];
+    const isHot = idx >= 4; 
+    const glow = (baseGlow && isHot) ? baseGlow : null;
+
+    // Calculate dynamic temperature
+    const baseT = 20 + ((row * COLS + col) / (ROWS * COLS)) * 22;
+    const finalTemp = baseT + (heatFactor * 3.5); 
+
+    const generatedRisk = finalTemp > 38 ? 'Critical' : finalTemp > 33 ? 'High' : finalTemp > 28 ? 'Medium' : 'Low';
+
+    return { color, glow, zone, temp: finalTemp, risk: generatedRisk };
 }
 
 const zoneLabels = [
@@ -51,21 +70,9 @@ const zoneLabels = [
     { name: 'Zone H', row: 8, col: 22, type: 'cool' },
 ];
 
-const CELL_SIZE = 100 / COLS; // percent
-
 export default function HeatmapPanel() {
     const [tooltip, setTooltip] = useState(null);
-
-    const tempForZone = {
-        A: { temp: '21.3°C', risk: 'Low' },
-        B: { temp: '34.2°C', risk: 'High' },
-        C: { temp: '38.4°C', risk: 'Critical' },
-        D: { temp: '27.8°C', risk: 'Low' },
-        E: { temp: '31.2°C', risk: 'Medium' },
-        F: { temp: '36.1°C', risk: 'High' },
-        G: { temp: '25.4°C', risk: 'Low' },
-        H: { temp: '22.6°C', risk: 'Low' },
-    };
+    const [timeIndex, setTimeIndex] = useState(14); // 14:00 default
 
     return (
         <div className="glass-2 shimmer-card" style={{ borderRadius: '16px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -76,7 +83,7 @@ export default function HeatmapPanel() {
                     <span style={{ fontSize: '16px', fontWeight: 600 }}>City Temperature Distribution</span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <div style={{ padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', color: '#94a3b8', background: 'rgba(255,255,255,0.06)' }}>Mumbai City</div>
+                    <div style={{ padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', color: '#94a3b8', background: 'rgba(255,255,255,0.06)' }}>Amravati City</div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '9999px' }} className="glass-teal">
                         <div style={{ position: 'relative', width: '8px', height: '8px' }}>
                             <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#ef4444' }} />
@@ -104,7 +111,7 @@ export default function HeatmapPanel() {
                 }}>
                     {Array.from({ length: ROWS }, (_, row) =>
                         Array.from({ length: COLS }, (_, col) => {
-                            const { color, glow } = getCellData(row, col);
+                            const { color, glow, zone, temp, risk } = getCellData(row, col, timeIndex);
                             const id = `cell-${row}-${col}`;
                             return (
                                 <div
@@ -113,7 +120,7 @@ export default function HeatmapPanel() {
                                         borderRadius: '3px',
                                         background: color,
                                         cursor: 'crosshair',
-                                        transition: 'all 200ms',
+                                        transition: 'all 500ms ease',
                                         boxShadow: glow ? `0 0 6px ${glow}` : 'none',
                                         aspectRatio: '1',
                                     }}
@@ -121,7 +128,7 @@ export default function HeatmapPanel() {
                                         e.currentTarget.style.filter = 'brightness(1.4)';
                                         e.currentTarget.style.transform = 'scale(1.3)';
                                         e.currentTarget.style.zIndex = '10';
-                                        setTooltip({ row, col, color, x: e.clientX, y: e.clientY });
+                                        setTooltip({ row, col, color, zone, temp, risk, x: e.clientX, y: e.clientY });
                                     }}
                                     onMouseLeave={e => {
                                         e.currentTarget.style.filter = '';
@@ -183,6 +190,7 @@ export default function HeatmapPanel() {
                                 whiteSpace: 'nowrap',
                                 zIndex: 5,
                                 pointerEvents: 'none',
+                                transition: 'all 500ms'
                             }}
                         >
                             {isHotspot && <div style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#ef4444', flexShrink: 0 }} />}
@@ -191,23 +199,83 @@ export default function HeatmapPanel() {
                     );
                 })}
 
-                {/* Tooltip */}
+                {/* Tooltip Info Card */}
                 {tooltip && (
                     <div style={{
                         position: 'fixed',
-                        left: tooltip.x + 12,
-                        top: tooltip.y - 30,
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        fontSize: '11px',
-                        color: '#f8fafc',
-                        whiteSpace: 'nowrap',
+                        left: tooltip.x > window.innerWidth / 2 ? 'auto' : tooltip.x + 12,
+                        right: tooltip.x > window.innerWidth / 2 ? window.innerWidth - tooltip.x + 12 : 'auto',
+                        top: tooltip.y - 20,
+                        padding: '12px 16px',
+                        borderRadius: '12px',
                         zIndex: 100,
                         pointerEvents: 'none',
+                        minWidth: '160px',
+                        display: 'flex', flexDirection: 'column', gap: '10px',
+                        boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+                        border: '1px solid rgba(255,255,255,0.1)'
                     }} className="glass-pop">
-                        Row {tooltip.row}, Col {tooltip.col} · ~{(20 + ((tooltip.row * COLS + tooltip.col) / (ROWS * COLS)) * 22).toFixed(1)}°C
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
+                                {tooltip.zone ? `Zone ${tooltip.zone}` : 'Unzoned Sector'}
+                            </span>
+                            <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'monospace' }}>
+                                R{tooltip.row}:C{tooltip.col}
+                            </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>Surface Temp</span>
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: tooltip.color }}>
+                                {tooltip.temp.toFixed(1)}°C
+                            </span>
+                        </div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontSize: '11px', color: '#94a3b8' }}>Est. Risk</span>
+                            <span style={{ 
+                                fontSize: '11px', fontWeight: 600, 
+                                color: tooltip.risk === 'Critical' ? '#ef4444' : tooltip.risk === 'High' ? '#f97316' : tooltip.risk === 'Medium' ? '#eab308' : '#00C9B1' 
+                            }}>
+                                {tooltip.risk}
+                            </span>
+                        </div>
                     </div>
                 )}
+            </div>
+
+            {/* Time Scrubber */}
+            <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(0,0,0,0.2)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <Clock size={14} style={{ color: '#94a3b8' }} />
+                        <span style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 500 }}>Historical Scrubber</span>
+                        {timeIndex >= 12 && timeIndex <= 16 && <span style={{ fontSize: '9px', padding: '2px 6px', background: 'rgba(239,68,68,0.15)', color: '#ef4444', borderRadius: '4px', fontWeight: 700, letterSpacing: '0.05em' }}>PEAK HEAT</span>}
+                        {(timeIndex <= 6 || timeIndex >= 21) && <span style={{ fontSize: '9px', padding: '2px 6px', background: 'rgba(0,201,177,0.15)', color: '#00C9B1', borderRadius: '4px', fontWeight: 700, letterSpacing: '0.05em' }}>NIGHT</span>}
+                    </div>
+                    <span style={{ fontSize: '15px', fontWeight: 700, color: '#f8fafc', fontFamily: 'monospace' }}>
+                        {timeIndex.toString().padStart(2, '0')}:00
+                    </span>
+                </div>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', height: '20px' }}>
+                    <div style={{
+                        position: 'absolute', left: 0, height: '4px',
+                        width: `${(timeIndex / 23) * 100}%`,
+                        background: 'linear-gradient(90deg, #0ea5e9, #00C9B1, #f97316)',
+                        borderRadius: '9999px',
+                        pointerEvents: 'none',
+                    }} />
+                    <input 
+                        type="range" min="0" max="23" step="1" 
+                        value={timeIndex} onChange={e => setTimeIndex(Number(e.target.value))}
+                        style={{ width: '100%', zIndex: 1, position: 'relative', accentColor: '#f8fafc' }} 
+                    />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#475569', marginTop: '6px', fontWeight: 600 }}>
+                    <span>00:00</span>
+                    <span>06:00</span>
+                    <span>12:00</span>
+                    <span>18:00</span>
+                    <span>23:00</span>
+                </div>
             </div>
 
             {/* Footer */}

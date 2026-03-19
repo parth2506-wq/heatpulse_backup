@@ -12,15 +12,21 @@ import {
   SimulatorPage,
   RecommendationsPage,
   AlertsPage,
-  SettingsPage
+  SettingsPage,
+  Login
 } from './pages';
 
 export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
   };
+
+  if (!isAuthenticated) {
+    return <Login onLogin={() => setIsAuthenticated(true)} />;
+  }
 
   return (
     <BrowserRouter>

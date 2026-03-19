@@ -1,4 +1,4 @@
-import { Activity, ChevronDown, Search } from 'lucide-react';
+import { Activity, ChevronDown, Search, X, Battery, Wifi, MapPin, Gauge } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getSensorData } from '../services/api';
 
@@ -10,20 +10,38 @@ function getRiskGradient(risk) {
 
 function getZoneColors(risk) {
     if (risk >= 70) return { color: '#ef4444', accentColor: '#ef4444', hotspot: true };
-    if (risk >= 50) return { color: '#f97316', accentColor: '#f97316', hotspot: true }; // WARNING
-    if (risk >= 30) return { color: '#f59e0b', accentColor: '#f59e0b', hotspot: false }; // WATCH
-    return { color: '#00C9B1', accentColor: '#00C9B1', hotspot: false }; // NORMAL
+    if (risk >= 50) return { color: '#f97316', accentColor: '#f97316', hotspot: true }; 
+    if (risk >= 30) return { color: '#f59e0b', accentColor: '#f59e0b', hotspot: false }; 
+    return { color: '#00C9B1', accentColor: '#00C9B1', hotspot: false }; 
 }
+
+// Custom animated SVG Sparkline for the Modal
+const Sparkline = ({ color }) => {
+    const points = "0,35 15,30 30,35 45,20 60,25 75,10 90,15 100,5";
+    return (
+        <svg viewBox="0 0 100 40" style={{ width: '100%', height: '80px', overflow: 'visible', filter: `drop-shadow(0 4px 6px ${color}40)` }}>
+            <defs>
+                <linearGradient id="sparkGradient" x1="0" x2="0" y1="0" y2="1">
+                    <stop offset="0%" stopColor={color} stopOpacity="0.5" />
+                    <stop offset="100%" stopColor={color} stopOpacity="0" />
+                </linearGradient>
+            </defs>
+            <polyline points={`${points} 100,40 0,40`} fill="url(#sparkGradient)" />
+            <polyline points={points} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="svg-path-anim" />
+            <circle cx="100" cy="5" r="3" fill="#fff" stroke={color} strokeWidth="1.5" />
+        </svg>
+    );
+};
 
 export default function SensorPanel() {
     const [filter, setFilter] = useState('');
     const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [selectedSensor, setSelectedSensor] = useState(null); // Modal state
 
     useEffect(() => {
         getSensorData()
             .then(data => {
-                // Map API data to UI colors dynamically based on risk/status
                 const styledZones = data.map(z => ({
                     ...z,
                     ...getZoneColors(z.risk)
@@ -37,114 +55,198 @@ export default function SensorPanel() {
     const filtered = zones.filter(z => `Zone ${z.id}`.toLowerCase().includes(filter.toLowerCase()));
 
     return (
-        <div className="glass-2" style={{ borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            {/* Header */}
-            <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <Activity size={18} style={{ color: '#00C9B1' }} />
-                        <span style={{ fontSize: '16px', fontWeight: 600 }}>Sensor Readings</span>
+        <>
+            <div className="glass-2" style={{ borderRadius: '16px', display: 'flex', flexDirection: 'column', overflow: 'hidden', height: '100%' }}>
+                {/* Header */}
+                <div style={{ padding: '16px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Activity size={18} style={{ color: '#00C9B1' }} />
+                            <span style={{ fontSize: '16px', fontWeight: 600 }}>Sensor Readings</span>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', color: '#94a3b8' }} className="glass-3">
+                            <span>{loading ? '-' : zones.length} zones</span>
+                            <ChevronDown size={12} />
+                        </div>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', color: '#94a3b8' }} className="glass-3">
-                        <span>{loading ? '-' : zones.length} zones</span>
-                        <ChevronDown size={12} />
+                    {/* Filter */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '9px' }} className="glass-3">
+                        <Search size={13} style={{ color: '#64748b' }} />
+                        <input
+                            value={filter}
+                            onChange={e => setFilter(e.target.value)}
+                            placeholder="Filter zones..."
+                            style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: '12px', color: '#f8fafc', width: '100%' }}
+                        />
                     </div>
                 </div>
-                {/* Filter */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '9px' }} className="glass-3">
-                    <Search size={13} style={{ color: '#64748b' }} />
-                    <input
-                        value={filter}
-                        onChange={e => setFilter(e.target.value)}
-                        placeholder="Filter zones..."
-                        style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: '12px', color: '#f8fafc', width: '100%' }}
-                    />
-                </div>
-            </div>
 
-            {/* Zone list */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {loading ? (
-                    // Skeleton loader
-                    [1, 2, 3, 4, 5].map(i => (
-                        <div key={i} className="glass-3 shimmer-card" style={{ height: '90px', borderRadius: '12px' }} />
-                    ))
-                ) : filtered.length === 0 ? (
-                    <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                        No zones match "{filter}"
-                    </div>
-                ) : (
-                    filtered.map(({ id, temp, status, humidity, lux, surface, risk, color, accentColor, hotspot }) => (
-                        <div
-                            key={id}
-                            className={`card-hover ${hotspot ? 'glass-red' : 'glass-3'}`}
-                            style={{
-                                borderRadius: '12px',
-                                padding: '12px',
-                                borderLeft: `3px solid ${accentColor}`,
-                                position: 'relative',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            {/* Hotspot glow BG */}
-                            {hotspot && (
-                                <div style={{
-                                    position: 'absolute', top: 0, right: 0, width: '60px', height: '60px',
-                                    background: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
-                                    pointerEvents: 'none',
-                                }} />
-                            )}
+                {/* Zone list */}
+                <div style={{ flex: 1, overflowY: 'auto', padding: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {loading ? (
+                        [1, 2, 3, 4, 5].map(i => (
+                            <div key={i} className="glass-3 shimmer-card" style={{ height: '90px', borderRadius: '12px' }} />
+                        ))
+                    ) : filtered.length === 0 ? (
+                        <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                            No zones match "{filter}"
+                        </div>
+                    ) : (
+                        filtered.map(sensor => (
+                            <div
+                                key={sensor.id}
+                                onClick={() => setSelectedSensor(sensor)}
+                                className={`card-hover ${sensor.hotspot ? 'glass-red' : 'glass-3'}`}
+                                style={{
+                                    borderRadius: '12px',
+                                    padding: '12px',
+                                    borderLeft: `3px solid ${sensor.accentColor}`,
+                                    position: 'relative',
+                                    overflow: 'hidden',
+                                    cursor: 'pointer',
+                                    transition: 'all 200ms ease'
+                                }}
+                            >
+                                {sensor.hotspot && (
+                                    <div style={{
+                                        position: 'absolute', top: 0, right: 0, width: '60px', height: '60px',
+                                        background: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
+                                        pointerEvents: 'none',
+                                    }} />
+                                )}
 
-                            {/* Top row */}
-                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>Zone {id}</span>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <span style={{ fontSize: '22px', fontWeight: 700, color }}>
-                                        {temp}°C
-                                    </span>
-                                    <span style={{
-                                        fontSize: '10px', fontWeight: 700, padding: '2px 7px', borderRadius: '9999px',
-                                        background: hotspot ? 'rgba(239,68,68,0.2)' : 'rgba(0,201,177,0.15)',
-                                        color: hotspot ? '#ef4444' : '#00C9B1',
-                                        border: hotspot ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(0,201,177,0.3)',
-                                    }}>
-                                        {status}
-                                    </span>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>Zone {sensor.id}</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span style={{ fontSize: '22px', fontWeight: 700, color: sensor.color }}>
+                                            {sensor.temp}°C
+                                        </span>
+                                        <span style={{
+                                            fontSize: '10px', fontWeight: 700, padding: '2px 7px', borderRadius: '9999px',
+                                            background: sensor.hotspot ? 'rgba(239,68,68,0.2)' : 'rgba(0,201,177,0.15)',
+                                            color: sensor.hotspot ? '#ef4444' : '#00C9B1',
+                                            border: sensor.hotspot ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(0,201,177,0.3)',
+                                        }}>
+                                            {sensor.status}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                                    {[
+                                        { label: '💧', val: `${sensor.humidity}%` },
+                                        { label: '☀️', val: `${sensor.lux} lx` },
+                                        { label: '🌡️', val: `${sensor.surface}°C` },
+                                        { label: '⚠️', val: `Risk ${sensor.risk}` },
+                                    ].map(({ label, val }) => (
+                                        <div key={val} style={{
+                                            padding: '2px 6px', borderRadius: '6px', fontSize: '10px', color: '#94a3b8',
+                                            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
+                                            display: 'flex', alignItems: 'center', gap: '3px',
+                                        }}>
+                                            <span style={{ fontSize: '9px' }}>{label}</span>{val}
+                                        </div>
+                                    ))}
+                                </div>
+
+                                <div style={{ height: '6px', borderRadius: '9999px', background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
+                                    <div style={{
+                                        height: '100%',
+                                        width: `${sensor.risk}%`,
+                                        background: getRiskGradient(sensor.risk),
+                                        borderRadius: '9999px',
+                                        transition: 'width 0.5s ease',
+                                    }} />
                                 </div>
                             </div>
+                        ))
+                    )}
+                </div>
+            </div>
 
-                            {/* Metric chips */}
-                            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', marginBottom: '8px' }}>
-                                {[
-                                    { label: '💧', val: `${humidity}%` },
-                                    { label: '☀️', val: `${lux} lx` },
-                                    { label: '🌡️', val: `${surface}°C` },
-                                    { label: '⚠️', val: `Risk ${risk}` },
-                                ].map(({ label, val }) => (
-                                    <div key={val} style={{
-                                        padding: '2px 6px', borderRadius: '6px', fontSize: '10px', color: '#94a3b8',
-                                        background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)',
-                                        display: 'flex', alignItems: 'center', gap: '3px',
-                                    }}>
-                                        <span style={{ fontSize: '9px' }}>{label}</span>{val}
-                                    </div>
-                                ))}
+            {/* Modal Overlay container */}
+            {selectedSensor && (
+                <div 
+                    style={{
+                        position: 'fixed', inset: 0, zIndex: 9999, 
+                        background: 'rgba(10, 15, 30, 0.7)', backdropFilter: 'blur(12px)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        animation: 'fadeIn 200ms ease'
+                    }}
+                    onClick={() => setSelectedSensor(null)} // click backdrop to close
+                >
+                    {/* Modal Box */}
+                    <div 
+                        className="glass-1"
+                        style={{
+                            width: '400px', maxWidth: '90%', borderRadius: '24px', padding: '24px',
+                            boxShadow: `0 30px 60px rgba(0,0,0,0.6), 0 0 0 1px ${selectedSensor.accentColor}40`,
+                            position: 'relative',
+                            display: 'flex', flexDirection: 'column', gap: '20px'
+                        }}
+                        onClick={e => e.stopPropagation()} // prevent clicks inside from closing
+                    >
+                        {/* Close Button */}
+                        <button 
+                            onClick={() => setSelectedSensor(null)}
+                            style={{ position: 'absolute', top: '20px', right: '20px', width: '32px', height: '32px', borderRadius: '16px', border: 'none', background: 'rgba(255,255,255,0.05)', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            className="card-hover"
+                        >
+                            <X size={16} />
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: `${selectedSensor.accentColor}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <MapPin size={24} style={{ color: selectedSensor.color }} />
                             </div>
-
-                            {/* Risk progress bar */}
-                            <div style={{ height: '6px', borderRadius: '9999px', background: 'rgba(255,255,255,0.06)', overflow: 'hidden' }}>
-                                <div style={{
-                                    height: '100%',
-                                    width: `${risk}%`,
-                                    background: getRiskGradient(risk),
-                                    borderRadius: '9999px',
-                                    transition: 'width 0.5s ease',
-                                }} />
+                            <div>
+                                <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#f8fafc', margin: 0 }}>Zone {selectedSensor.id} Sensor</h2>
+                                <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0', fontFamily: 'monospace' }}>LAT: 20.{Math.floor(Math.random()*9000)+1000} · LNG: 77.{Math.floor(Math.random()*9000)+1000}</p>
                             </div>
                         </div>
-                    ))
-                )}
-            </div>
-        </div>
+
+                        <div style={{ display: 'flex', gap: '16px' }}>
+                            <div style={{ flex: 1, padding: '16px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', marginBottom: '8px' }}>
+                                    <Battery size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>POWER STATE</span>
+                                </div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#f8fafc' }}>
+                                    {Math.floor(Math.random() * 40) + 60}%
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#00C9B1', marginTop: '4px' }}>Charging (Solar)</div>
+                            </div>
+                            <div style={{ flex: 1, padding: '16px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', marginBottom: '8px' }}>
+                                    <Wifi size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>CONNECTIVITY</span>
+                                </div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#f8fafc' }}>
+                                    -42 dBm
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#00C9B1', marginTop: '4px' }}>Excellent Signal</div>
+                            </div>
+                        </div>
+
+                        <div style={{ padding: '20px', borderRadius: '16px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', position: 'relative' }}>
+                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8' }}>
+                                    <Gauge size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>24H THERMAL TREND</span>
+                                </div>
+                                <span style={{ fontSize: '14px', fontWeight: 700, color: selectedSensor.color }}>{selectedSensor.temp}°C NOW</span>
+                             </div>
+                             <Sparkline color={selectedSensor.color} />
+                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '10px', color: '#64748b' }}>
+                                 <span>Yesterday</span>
+                                 <span>Last 6h</span>
+                                 <span>Present</span>
+                             </div>
+                        </div>
+
+                    </div>
+                </div>
+            )}
+        </>
     );
 }
