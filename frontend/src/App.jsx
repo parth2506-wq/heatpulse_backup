@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import Sidebar from './components/Sidebar';
@@ -15,6 +16,12 @@ import {
 } from './pages';
 
 export default function App() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const handleRefresh = () => {
+    setRefreshKey(prev => prev + 1);
+  };
+
   return (
     <BrowserRouter>
       <div style={{
@@ -55,20 +62,22 @@ export default function App() {
 
         {/* Right column: TopBar + Page Content */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-          <TopBar />
+          <TopBar onRefresh={handleRefresh} />
           
           {/* Router Content Layout */}
-          <Routes>
-            <Route path="/" element={<Overview />} />
-            <Route path="/overview" element={<Navigate to="/" replace />} />
-            <Route path="/heatmap" element={<HeatMapPage />} />
-            <Route path="/predictions" element={<PredictionsPage />} />
-            <Route path="/simulator" element={<SimulatorPage />} />
-            <Route path="/recommendations" element={<RecommendationsPage />} />
-            <Route path="/alerts" element={<AlertsPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <div key={refreshKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+            <Routes>
+              <Route path="/" element={<Overview />} />
+              <Route path="/overview" element={<Navigate to="/" replace />} />
+              <Route path="/heatmap" element={<HeatMapPage />} />
+              <Route path="/predictions" element={<PredictionsPage />} />
+              <Route path="/simulator" element={<SimulatorPage />} />
+              <Route path="/recommendations" element={<RecommendationsPage />} />
+              <Route path="/alerts" element={<AlertsPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </div>
         </div>
       </div>
     </BrowserRouter>

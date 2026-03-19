@@ -12,9 +12,16 @@ const routeNames = {
     '/settings': 'Settings',
 };
 
-export default function TopBar() {
+export default function TopBar({ onRefresh }) {
     const [time, setTime] = useState('');
+    const [isRefreshing, setIsRefreshing] = useState(false);
     const location = useLocation();
+
+    const handleRefreshClick = () => {
+        setIsRefreshing(true);
+        if (onRefresh) onRefresh();
+        setTimeout(() => setIsRefreshing(false), 500);
+    };
     
     const pageName = routeNames[location.pathname] || 'Overview';
 
@@ -67,6 +74,7 @@ export default function TopBar() {
 
             {/* Refresh button */}
             <button
+                onClick={handleRefreshClick}
                 style={{
                     width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00C9B1',
@@ -77,7 +85,9 @@ export default function TopBar() {
                 onMouseLeave={e => e.currentTarget.classList.replace('glass-teal', 'glass-3')}
                 title="Refresh data"
             >
-                <RotateCcw size={16} />
+                <div style={{ transition: 'transform 500ms ease', transform: isRefreshing ? 'rotate(360deg)' : 'rotate(0deg)' }}>
+                    <RotateCcw size={16} />
+                </div>
             </button>
 
             {/* LIVE Badge */}
