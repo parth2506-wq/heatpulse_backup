@@ -1,8 +1,22 @@
 import { Search, RotateCcw, Bell } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
+
+const routeNames = {
+    '/': 'Overview',
+    '/heatmap': 'Heat Map',
+    '/predictions': 'Predictions',
+    '/simulator': 'Simulator',
+    '/recommendations': 'Recommendations',
+    '/alerts': 'Alerts',
+    '/settings': 'Settings',
+};
 
 export default function TopBar() {
     const [time, setTime] = useState('');
+    const location = useLocation();
+    
+    const pageName = routeNames[location.pathname] || 'Overview';
 
     useEffect(() => {
         const update = () => {
@@ -30,7 +44,7 @@ export default function TopBar() {
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginRight: '12px' }}>
                 <span style={{ fontSize: '14px', color: '#64748b' }}>Dashboard</span>
                 <span style={{ color: '#1e293b' }}>/</span>
-                <span style={{ fontSize: '14px', fontWeight: 500, color: '#f8fafc' }}>Overview</span>
+                <span style={{ fontSize: '14px', fontWeight: 500, color: '#f8fafc' }}>{pageName}</span>
             </div>
 
             {/* Search */}

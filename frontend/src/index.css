@@ -220,3 +220,13 @@ input[type="range"]::-webkit-slider-thumb:active {
   transform: scale(1.2);
   box-shadow: 0 0 16px rgba(0,201,177,0.7), 0 0 0 4px rgba(0,201,177,0.3);
 }
+
+.sidebar-link-hover {
+  background: transparent;
+  color: #64748b;
+}
+
+.sidebar-link-hover:hover {
+  background: rgba(255,255,255,0.04) !important;
+  color: #f8fafc !important;
+}

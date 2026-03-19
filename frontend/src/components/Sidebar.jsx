@@ -1,14 +1,14 @@
 import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, MoreHorizontal } from 'lucide-react';
-import { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 
 const navItems = [
-  { label: 'Overview', icon: LayoutDashboard, active: true },
-  { label: 'Heat Map', icon: Map },
-  { label: 'Predictions', icon: BrainCircuit, badge: 'AI', badgeColor: 'purple' },
-  { label: 'Simulator', icon: FlaskConical, badge: 'NEW', badgeColor: 'teal' },
-  { label: 'Recommendations', icon: Lightbulb },
-  { label: 'Alerts', icon: Bell, badge: '4', badgeColor: 'red' },
-  { label: 'Settings', icon: Settings },
+  { label: 'Overview', path: '/', icon: LayoutDashboard },
+  { label: 'Heat Map', path: '/heatmap', icon: Map },
+  { label: 'Predictions', path: '/predictions', icon: BrainCircuit, badge: 'AI', badgeColor: 'purple' },
+  { label: 'Simulator', path: '/simulator', icon: FlaskConical, badge: 'NEW', badgeColor: 'teal' },
+  { label: 'Recommendations', path: '/recommendations', icon: Lightbulb },
+  { label: 'Alerts', path: '/alerts', icon: Bell, badge: '4', badgeColor: 'red' },
+  { label: 'Settings', path: '/settings', icon: Settings },
 ];
 
 const zoneIndicators = [
@@ -24,8 +24,6 @@ const badgeStyles = {
 };
 
 export default function Sidebar() {
-  const [active, setActive] = useState('Overview');
-
   return (
     <aside style={{
       width: '240px',
@@ -48,46 +46,46 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', overflowY: 'auto' }}>
-        {navItems.map(({ label, icon: Icon, badge, badgeColor }) => {
-          const isActive = active === label;
-          return (
-            <button
-              key={label}
-              onClick={() => setActive(label)}
-              style={{
-                display: 'flex', alignItems: 'center', gap: '10px',
-                padding: '10px 12px', borderRadius: '10px',
-                border: 'none', cursor: 'pointer', width: '100%', textAlign: 'left',
-                transition: 'all 200ms ease',
-                ...(isActive
-                  ? { background: 'rgba(0,201,177,0.12)', border: '1px solid rgba(0,201,177,0.2)', color: '#00C9B1' }
-                  : { background: 'transparent', color: '#64748b' }
-                ),
-              }}
-              onMouseEnter={e => { if (!isActive) { e.currentTarget.style.background='rgba(255,255,255,0.04)'; e.currentTarget.style.color='#f8fafc'; }}}
-              onMouseLeave={e => { if (!isActive) { e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#64748b'; }}}
-            >
-              <Icon
-                size={18}
-                style={{
-                  flexShrink: 0,
-                  filter: isActive ? 'drop-shadow(0 0 6px #00C9B1)' : 'none',
-                  color: isActive ? '#00C9B1' : 'inherit',
-                }}
-              />
-              <span style={{ flex: 1, fontSize: '13px', fontWeight: isActive ? 600 : 400 }}>{label}</span>
-              {badge && (
-                <span style={{
-                  fontSize: '10px', fontWeight: 700, padding: '2px 6px',
-                  borderRadius: '9999px', letterSpacing: '0.05em',
-                  ...badgeStyles[badgeColor],
-                }}>
-                  {badge}
-                </span>
-              )}
-            </button>
-          );
-        })}
+        {navItems.map(({ label, path, icon: Icon, badge, badgeColor }) => (
+          <NavLink
+            key={label}
+            to={path}
+            style={({ isActive }) => ({
+              textDecoration: 'none',
+              display: 'flex', alignItems: 'center', gap: '10px',
+              padding: '10px 12px', borderRadius: '10px',
+              border: isActive ? '1px solid rgba(0,201,177,0.2)' : '1px solid transparent',
+              cursor: 'pointer', width: '100%', textAlign: 'left',
+              transition: 'all 200ms ease',
+              background: isActive ? 'rgba(0,201,177,0.12)' : 'transparent',
+              color: isActive ? '#00C9B1' : '#64748b',
+            })}
+            className={({ isActive }) => (isActive ? "" : "sidebar-link-hover")}
+          >
+            {({ isActive }) => (
+              <>
+                <Icon
+                  size={18}
+                  style={{
+                    flexShrink: 0,
+                    filter: isActive ? 'drop-shadow(0 0 6px #00C9B1)' : 'none',
+                    color: isActive ? '#00C9B1' : 'inherit',
+                  }}
+                />
+                <span style={{ flex: 1, fontSize: '13px', fontWeight: isActive ? 600 : 400 }}>{label}</span>
+                {badge && (
+                  <span style={{
+                    fontSize: '10px', fontWeight: 700, padding: '2px 6px',
+                    borderRadius: '9999px', letterSpacing: '0.05em',
+                    ...badgeStyles[badgeColor],
+                  }}>
+                    {badge}
+                  </span>
+                )}
+              </>
+            )}
+          </NavLink>
+        ))}
 
         {/* Zones section */}
         <div style={{ marginTop: '16px' }}>
