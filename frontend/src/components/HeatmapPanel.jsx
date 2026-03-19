@@ -160,8 +160,6 @@ export default function HeatmapPanel() {
 
                 {/* Zone label pills */}
                 {zoneLabels.map(({ name, row, col, type }) => {
-                    const left = `${(col / COLS) * (100 - 44 / ((document?.body?.offsetWidth || 1200)) * 100)}%`;
-                    const top = `${(row / ROWS) * 100}%`;
                     const isHotspot = type === 'hotspot';
                     const isCool = type === 'cool';
                     return (

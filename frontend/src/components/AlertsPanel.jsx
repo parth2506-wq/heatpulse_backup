@@ -1,43 +1,19 @@
 import { Bell, X, ArrowRight } from 'lucide-react';
-import { useState } from 'react';
-
-const alerts = [
-    {
-        id: 1,
-        zone: 'Zone C',
-        severity: 'CRITICAL',
-        details: '38.4°C · Surf 52°C',
-        time: '2 minutes ago',
-        color: '#ef4444',
-        badgeBg: 'rgba(239,68,68,0.2)',
-        cardClass: 'glass-red',
-        ping: true,
-    },
-    {
-        id: 2,
-        zone: 'Zone F',
-        severity: 'WARNING',
-        details: '36.1°C · Risk 82/100',
-        time: '5 minutes ago',
-        color: '#f97316',
-        badgeBg: 'rgba(249,115,22,0.18)',
-        cardClass: 'glass-3',
-    },
-    {
-        id: 3,
-        zone: 'Zone B',
-        severity: 'WATCH',
-        details: '34.2°C · Rising trend',
-        time: '12 minutes ago',
-        color: '#f59e0b',
-        badgeBg: 'rgba(245,158,11,0.15)',
-        cardClass: 'glass-3',
-    },
-];
+import { useState, useEffect } from 'react';
+import { getAlerts } from '../services/api';
 
 export default function AlertsPanel() {
     const [visible, setVisible] = useState(true);
     const [dismissed, setDismissed] = useState([]);
+    const [alerts, setAlerts] = useState([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        getAlerts()
+            .then(setAlerts)
+            .catch(console.error)
+            .finally(() => setLoading(false));
+    }, []);
 
     if (!visible) return null;
 
@@ -63,7 +39,7 @@ export default function AlertsPanel() {
                     <Bell size={16} style={{ color: '#ef4444', filter: 'drop-shadow(0 0 5px #ef4444)' }} className="animate-glow-red" />
                     <span style={{ fontSize: '14px', fontWeight: 600 }}>Live Alerts</span>
                     <div style={{ padding: '2px 7px', borderRadius: '9999px', fontSize: '11px', fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.2)' }}>
-                        {active.length}
+                        {loading ? '…' : active.length}
                     </div>
                 </div>
                 <button
@@ -76,47 +52,55 @@ export default function AlertsPanel() {
 
             {/* Alert cards */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px' }}>
-                {active.map(({ id, zone, severity, details, time, color, badgeBg, cardClass, ping }) => (
-                    <div
-                        key={id}
-                        className={cardClass}
-                        style={{
-                            borderRadius: '10px',
-                            padding: '10px 12px',
-                            borderLeft: `3px solid ${color}`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '10px',
-                        }}
-                    >
-                        {/* Ping dot */}
-                        <div style={{ position: 'relative', flexShrink: 0, width: '8px', height: '8px' }}>
-                            <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: color }} />
-                            {ping && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `${color}80` }} className="animate-ping" />}
-                        </div>
-
-                        {/* Text */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
-                                <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{zone}</span>
-                                <span style={{
-                                    fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '9999px',
-                                    color, background: badgeBg, border: `1px solid ${color}40`,
-                                }}>{severity}</span>
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#94a3b8' }}>{details}</div>
-                            <div style={{ fontSize: '10px', color: '#475569', marginTop: '2px' }}>{time}</div>
-                        </div>
-
-                        {/* Dismiss */}
-                        <button
-                            onClick={() => setDismissed(d => [...d, id])}
-                            style={{ width: '22px', height: '22px', borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', background: 'rgba(255,255,255,0.04)', flexShrink: 0 }}
+                {loading ? (
+                    [1, 2, 3].map(i => (
+                        <div key={i} className="glass-3 shimmer-card" style={{ height: '68px', borderRadius: '10px' }} />
+                    ))
+                ) : active.length === 0 ? (
+                    <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>No active alerts</div>
+                ) : (
+                    active.map(({ id, zone, severity, details, time, color, badgeBg, cardClass, ping }) => (
+                        <div
+                            key={id}
+                            className={cardClass}
+                            style={{
+                                borderRadius: '10px',
+                                padding: '10px 12px',
+                                borderLeft: `3px solid ${color}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px',
+                            }}
                         >
-                            <X size={11} />
-                        </button>
-                    </div>
-                ))}
+                            {/* Ping dot */}
+                            <div style={{ position: 'relative', flexShrink: 0, width: '8px', height: '8px' }}>
+                                <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: color }} />
+                                {ping && <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: `${color}80` }} className="animate-ping" />}
+                            </div>
+
+                            {/* Text */}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
+                                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{zone}</span>
+                                    <span style={{
+                                        fontSize: '10px', fontWeight: 700, padding: '1px 6px', borderRadius: '9999px',
+                                        color, background: badgeBg, border: `1px solid ${color}40`,
+                                    }}>{severity}</span>
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#94a3b8' }}>{details}</div>
+                                <div style={{ fontSize: '10px', color: '#475569', marginTop: '2px' }}>{time}</div>
+                            </div>
+
+                            {/* Dismiss */}
+                            <button
+                                onClick={() => setDismissed(d => [...d, id])}
+                                style={{ width: '22px', height: '22px', borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', background: 'rgba(255,255,255,0.04)', flexShrink: 0 }}
+                            >
+                                <X size={11} />
+                            </button>
+                        </div>
+                    ))
+                )}
             </div>
 
             {/* Footer */}
