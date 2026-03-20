@@ -7,11 +7,15 @@ export default function AlertsPanel() {
     const [dismissed, setDismissed] = useState([]);
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getAlerts()
             .then(setAlerts)
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -56,6 +60,11 @@ export default function AlertsPanel() {
                     [1, 2, 3].map(i => (
                         <div key={i} className="glass-3 shimmer-card" style={{ height: '68px', borderRadius: '10px' }} />
                     ))
+                ) : error ? (
+                    <div className="glass-red" style={{ padding: '20px', borderRadius: '10px', textAlign: 'center', color: '#f8fafc' }}>
+                        <div style={{ marginBottom: '8px', fontWeight: 600 }}>Failed to load alerts</div>
+                        <button onClick={() => window.location.reload()} style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+                    </div>
                 ) : active.length === 0 ? (
                     <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>No active alerts</div>
                 ) : (
