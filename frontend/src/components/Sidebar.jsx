@@ -1,4 +1,4 @@
-import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, MoreHorizontal } from 'lucide-react';
+import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, MoreHorizontal, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 const navItems = [
@@ -8,6 +8,7 @@ const navItems = [
   { label: 'Simulator', path: '/simulator', icon: FlaskConical, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Recommendations', path: '/recommendations', icon: Lightbulb },
   { label: 'Alerts', path: '/alerts', icon: Bell, badge: '4', badgeColor: 'red' },
+  { label: 'Activities', path: '/activities', icon: Users, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Settings', path: '/settings', icon: Settings },
 ];
 

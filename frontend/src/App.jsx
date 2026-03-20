@@ -13,7 +13,8 @@ import {
   RecommendationsPage,
   AlertsPage,
   SettingsPage,
-  Login
+  Login,
+  ActivitiesPage
 } from './pages';
 
 export default function App() {
@@ -80,6 +81,7 @@ export default function App() {
               <Route path="/simulator" element={<SimulatorPage />} />
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
+              <Route path="/activities" element={<ActivitiesPage />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
