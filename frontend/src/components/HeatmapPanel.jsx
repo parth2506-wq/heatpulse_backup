@@ -98,7 +98,7 @@ export default function HeatmapPanel() {
             </div>
 
             {/* Map body */}
-            <div style={{ flex: 1, position: 'relative', minHeight: '220px', overflow: 'hidden' }}>
+            <div id="heatmap-container" style={{ flex: 1, position: 'relative', minHeight: '220px', overflow: 'hidden' }}>
                 {/* Grid */}
                 <div style={{
                     display: 'grid',
@@ -128,7 +128,22 @@ export default function HeatmapPanel() {
                                         e.currentTarget.style.filter = 'brightness(1.4)';
                                         e.currentTarget.style.transform = 'scale(1.3)';
                                         e.currentTarget.style.zIndex = '10';
-                                        setTooltip({ row, col, color, zone, temp, risk, x: e.clientX, y: e.clientY });
+                                        const parentRect = document.getElementById('heatmap-container').getBoundingClientRect();
+                                        setTooltip({ 
+                                            row, col, color, zone, temp, risk, 
+                                            x: e.clientX - parentRect.left, 
+                                            y: e.clientY - parentRect.top,
+                                            containerWidth: parentRect.width,
+                                            containerHeight: parentRect.height
+                                        });
+                                    }}
+                                    onMouseMove={e => {
+                                        const parentRect = document.getElementById('heatmap-container').getBoundingClientRect();
+                                        setTooltip(prev => prev ? { 
+                                            ...prev, 
+                                            x: e.clientX - parentRect.left, 
+                                            y: e.clientY - parentRect.top 
+                                        } : null);
                                     }}
                                     onMouseLeave={e => {
                                         e.currentTarget.style.filter = '';
@@ -202,10 +217,11 @@ export default function HeatmapPanel() {
                 {/* Tooltip Info Card */}
                 {tooltip && (
                     <div style={{
-                        position: 'fixed',
-                        left: tooltip.x > window.innerWidth / 2 ? 'auto' : tooltip.x + 12,
-                        right: tooltip.x > window.innerWidth / 2 ? window.innerWidth - tooltip.x + 12 : 'auto',
-                        top: tooltip.y - 20,
+                        position: 'absolute',
+                        left: tooltip.x > (tooltip.containerWidth || 300) / 2 ? 'auto' : tooltip.x + 12,
+                        right: tooltip.x > (tooltip.containerWidth || 300) / 2 ? (tooltip.containerWidth || 300) - tooltip.x + 12 : 'auto',
+                        top: tooltip.y > (tooltip.containerHeight || 200) / 2 ? 'auto' : tooltip.y + 12,
+                        bottom: tooltip.y > (tooltip.containerHeight || 200) / 2 ? (tooltip.containerHeight || 200) - tooltip.y + 12 : 'auto',
                         padding: '12px 16px',
                         borderRadius: '12px',
                         zIndex: 100,
@@ -213,7 +229,9 @@ export default function HeatmapPanel() {
                         minWidth: '160px',
                         display: 'flex', flexDirection: 'column', gap: '10px',
                         boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-                        border: '1px solid rgba(255,255,255,0.1)'
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        background: 'rgba(10, 15, 30, 0.85)',
+                        backdropFilter: 'blur(8px)'
                     }} className="glass-pop">
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>
                             <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
