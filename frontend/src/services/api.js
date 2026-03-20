@@ -1,21 +1,19 @@
-// Simulated network latency
-const DELAY = 600;
+const BASE_URL = 'http://localhost:8000';
 
-async function fetchMock(url) {
+async function fetchAPI(url) {
     try {
         const response = await fetch(url);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-        const data = await response.json();
-        return new Promise(resolve => setTimeout(() => resolve(data), DELAY));
+        return await response.json();
     } catch (error) {
         console.error(`Failed to fetch ${url}:`, error);
         throw error;
     }
 }
 
-export const getCitySummary = () => fetchMock('/api/city-summary.json');
-export const getHeatmapData = () => fetchMock('/api/heatmap-data.json');
-export const getSensorData = () => fetchMock('/api/sensor-data.json');
-export const getPredictions = () => fetchMock('/api/predictions.json');
-export const getRecommendations = () => fetchMock('/api/recommendations.json');
-export const getAlerts = () => fetchMock('/api/alerts.json');
+export const getCitySummary    = () => fetchAPI(`${BASE_URL}/api/city-summary`);
+export const getHeatmapData    = () => fetchAPI(`${BASE_URL}/api/heatmap-data`);
+export const getSensorData     = () => fetchAPI(`${BASE_URL}/api/sensor-data`);
+export const getPredictions    = () => fetchAPI(`${BASE_URL}/api/predictions`);
+export const getRecommendations = () => fetchAPI(`${BASE_URL}/api/recommendations`);
+export const getAlerts         = () => fetchAPI(`${BASE_URL}/api/alerts`);
