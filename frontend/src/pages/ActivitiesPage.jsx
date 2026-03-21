@@ -79,10 +79,11 @@ export default function ActivitiesPage() {
     }
     setRegError('');
     setIsRegistered(true);
-    setRegisteredActivity(regForm);
+    const newId = Date.now();
+    setRegisteredActivity({ ...regForm, id: newId });
     // Mock save to db
     setRegistrations(prev => [...prev, {
-      id: Date.now(),
+      id: newId,
       activity: regForm.activity,
       date: regForm.date,
       area: regForm.area,
@@ -93,7 +94,7 @@ export default function ActivitiesPage() {
 
   const submitVerification = (e) => {
     e.preventDefault();
-    if (!verifyForm.tasksCompleted || !verifyForm.experience || !verifyForm.image) {
+    if (!verifyForm.experience || !verifyForm.image) {
       alert("Please fill all verification fields including image upload.");
       return;
     }
@@ -106,9 +107,17 @@ export default function ActivitiesPage() {
     
     setRewardDetails({
       tokens,
-      date: new Date().toLocaleDateString(),
+      date: getFormattedDate(registeredActivity.date),
       taskName: registeredActivity.activity
     });
+    
+    // Update the existing registration with completed status
+    setRegistrations(prev => prev.map(reg => 
+      reg.id === registeredActivity.id 
+        ? { ...reg, status: 'Completed', tokens: tokens } 
+        : reg
+    ));
+
     setIsVerified(true);
   };
 
@@ -331,9 +340,9 @@ export default function ActivitiesPage() {
                 <form onSubmit={submitVerification} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '20px' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                      <label style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 500 }}>Number of Tasks Completed</label>
-                      <input type="number" name="tasksCompleted" value={verifyForm.tasksCompleted} onChange={handleVerifyChange} min="1" placeholder="e.g. 5"
-                        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '12px', borderRadius: '8px', color: '#fff', outline: 'none' }} />
+                      <label style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 500 }}>Selected Task</label>
+                      <input type="text" name="selectedTask" value={registeredActivity ? registeredActivity.activity : ''} readOnly disabled
+                        style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '12px', borderRadius: '8px', color: '#94a3b8', outline: 'none', cursor: 'not-allowed' }} />
                     </div>
                     
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
