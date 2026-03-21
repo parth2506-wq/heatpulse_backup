@@ -5,11 +5,15 @@ import { Bell, ArrowRight } from 'lucide-react';
 export default function AlertsPage() {
     const [alerts, setAlerts] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getAlerts()
             .then(setAlerts)
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -26,6 +30,11 @@ export default function AlertsPage() {
                         [1, 2, 3, 4].map(i => (
                             <div key={i} className="glass-3 shimmer-card" style={{ height: '84px', borderRadius: '12px' }} />
                         ))
+                    ) : error ? (
+                        <div className="glass-red" style={{ padding: '40px', textAlign: 'center', color: '#f8fafc', borderRadius: '16px' }}>
+                            <div style={{ fontSize: '18px', fontWeight: 600, marginBottom: '12px' }}>Failed to load alerts</div>
+                            <button onClick={() => window.location.reload()} style={{ padding: '8px 16px', fontSize: '14px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '8px', color: '#fff', cursor: 'pointer', fontWeight: 600 }}>Retry Connection</button>
+                        </div>
                     ) : alerts.length === 0 ? (
                         <div className="glass-2" style={{ padding: '40px', textAlign: 'center', color: '#64748b', borderRadius: '16px' }}>
                             <Bell size={40} style={{ margin: '0 auto 16px', opacity: 0.2 }} />

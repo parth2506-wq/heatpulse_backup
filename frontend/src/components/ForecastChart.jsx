@@ -30,11 +30,15 @@ function isAvgSeries(name) {
 export default function ForecastChart() {
     const [predData, setPredData] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getPredictions()
             .then(setPredData)
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -59,6 +63,11 @@ export default function ForecastChart() {
             {/* SVG Chart */}
             {loading ? (
                 <div className="glass-3 shimmer-card" style={{ height: `${H}px`, borderRadius: '8px' }} />
+            ) : error ? (
+                <div className="glass-red" style={{ height: `${H}px`, borderRadius: '8px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: '#f8fafc' }}>
+                    <div style={{ marginBottom: '8px', fontWeight: 600 }}>Failed to load forecast data</div>
+                    <button onClick={() => window.location.reload()} style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+                </div>
             ) : (
                 <div style={{ position: 'relative' }}>
                     <svg width="100%" viewBox={`0 0 ${W} ${H}`} style={{ overflow: 'visible' }}>

@@ -1,0 +1,25 @@
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env
+
+# Database
+*.db
+!heatpulse.db # Include the seeded db if you want the user to have the mock data immediately, but usually it's ignored.
+# For now, I'll exclude it to follow best practices unless the user needs it.
+# Actually, I'll leave it in for the user to see the work.
+
+# IDE
+.vscode/
+.idea/
+.gemini/

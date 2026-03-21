@@ -23,11 +23,15 @@ const PRIORITY_STYLE = {
 export default function RecommendationsPanel() {
     const [recs, setRecs] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getRecommendations()
             .then(setRecs)
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -51,6 +55,11 @@ export default function RecommendationsPanel() {
                     [1, 2, 3, 4].map(i => (
                         <div key={i} className="glass-3 shimmer-card" style={{ height: '64px', borderRadius: '12px' }} />
                     ))
+                ) : error ? (
+                    <div className="glass-red" style={{ padding: '20px', borderRadius: '12px', textAlign: 'center', color: '#f8fafc' }}>
+                        <div style={{ marginBottom: '8px', fontWeight: 600 }}>Failed to load recommendations</div>
+                        <button onClick={() => window.location.reload()} style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+                    </div>
                 ) : (
                     recs.map(({ id, title, priority, badgeBg, color, icon, desc }) => {
                         const { badgeColor, iconClass, accent } = PRIORITY_STYLE[priority] || PRIORITY_STYLE.LOW;

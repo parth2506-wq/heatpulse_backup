@@ -37,6 +37,7 @@ export default function SensorPanel() {
     const [filter, setFilter] = useState('');
     const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
     const [selectedSensor, setSelectedSensor] = useState(null); // Modal state
 
     useEffect(() => {
@@ -48,7 +49,10 @@ export default function SensorPanel() {
                 }));
                 setZones(styledZones);
             })
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
 
@@ -87,6 +91,11 @@ export default function SensorPanel() {
                         [1, 2, 3, 4, 5].map(i => (
                             <div key={i} className="glass-3 shimmer-card" style={{ height: '90px', borderRadius: '12px' }} />
                         ))
+                    ) : error ? (
+                        <div className="glass-red" style={{ padding: '20px', borderRadius: '12px', textAlign: 'center', color: '#f8fafc' }}>
+                            <div style={{ marginBottom: '8px', fontWeight: 600 }}>Failed to load sensor data</div>
+                            <button onClick={() => window.location.reload()} style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+                        </div>
                     ) : filtered.length === 0 ? (
                         <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
                             No zones match "{filter}"

@@ -5,6 +5,8 @@ import { getSensorData } from '../services/api';
 
 export default function LiveMapPanel() {
     const [zones, setZones] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getSensorData().then(data => {
@@ -20,6 +22,11 @@ export default function LiveMapPanel() {
                 };
             });
             setZones(mapData);
+        }).catch(err => {
+            console.error(err);
+            setError(true);
+        }).finally(() => {
+            setLoading(false);
         });
     }, []);
 
@@ -36,6 +43,20 @@ export default function LiveMapPanel() {
                     url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                     attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
                 />
+                
+                {loading && (
+                    <div style={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,15,30,0.8)', backdropFilter: 'blur(4px)' }}>
+                        <div className="shimmer-card" style={{ width: '120px', height: '40px', borderRadius: '20px' }} />
+                    </div>
+                )}
+                {error && (
+                    <div style={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,15,30,0.9)' }}>
+                        <div className="glass-red" style={{ padding: '20px', borderRadius: '12px', textAlign: 'center', color: '#f8fafc' }}>
+                            <div style={{ marginBottom: '8px', fontWeight: 600 }}>Failed to load map data</div>
+                            <button onClick={() => window.location.reload()} style={{ padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+                        </div>
+                    </div>
+                )}
                 
                 {zones.map(zone => {
                     const isHot = zone.risk >= 50;

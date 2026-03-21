@@ -23,8 +23,8 @@ This task list is designed so that Frontend and Backend can be developed simulta
 
 ### Phase 3: Integration (Once Backend is ready)
 - [x] Swap mock data functions for real `fetch` / Axios API calls.
-- [ ] Handle loading and error states for network operations.
-- [ ] Verify functionality against backend API endpoints.
+- [x] Handle loading and error states for network operations.
+- [x] Verify functionality against backend API endpoints.
 
 ---
 
@@ -38,11 +38,11 @@ This task list is designed so that Frontend and Backend can be developed simulta
 - [x] *Hand-off: Provide the frontend team with the API specs and test JSON early.*
 
 ### Phase 2: Database & Core Logic
-- [ ] Model the database schema (e.g., Users, Pulse Data, Reports).
-- [ ] Connect ORM and set up the local database (PostgreSQL/SQLite).
-- [ ] Build CRUD operations for core entities.
+- [x] Model the database schema (e.g., Users, Pulse Data, Reports).
+- [x] Connect ORM and set up the local database (PostgreSQL/SQLite).
+- [x] Build CRUD operations for core entities.
 
 ### Phase 3: AI/Heat-Pulse Core Integration
-- [ ] Integrate external AI service, local LLM, or Heat-Pulse specific ML logic.
-- [ ] Build endpoints to trigger and stream AI inference.
-- [ ] Secure endpoints and add basic authentication/authorization.
+- [x] Integrate external AI service, local LLM, or Heat-Pulse specific ML logic.
+- [x] Build endpoints to trigger and stream AI inference.
+- [x] Secure endpoints and add basic authentication/authorization.

@@ -7,13 +7,26 @@ const deltaColors = { up: '#ef4444', good: '#22c55e', neutral: '#64748b' };
 export default function StatCards() {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
 
     useEffect(() => {
         getCitySummary()
             .then(setData)
-            .catch(console.error)
+            .catch(err => {
+                console.error(err);
+                setError(true);
+            })
             .finally(() => setLoading(false));
     }, []);
+
+    if (error) {
+        return (
+            <div className="glass-red" style={{ borderRadius: '16px', padding: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '120px', gridColumn: '1 / -1' }}>
+                <span style={{ color: '#f8fafc', fontWeight: 600 }}>Failed to load city summary data.</span>
+                <button onClick={() => window.location.reload()} style={{ marginLeft: '12px', padding: '6px 12px', background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '6px', color: '#fff', cursor: 'pointer' }}>Retry</button>
+            </div>
+        );
+    }
 
     // Skeleton loader
     if (loading || !data) {
