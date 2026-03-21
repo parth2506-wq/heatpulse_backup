@@ -24,7 +24,7 @@ const badgeStyles = {
   red:    { background: 'rgba(239,68,68,0.25)',  color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' },
 };
 
-export default function Sidebar() {
+export default function Sidebar({ userRole }) {
   return (
     <aside style={{
       width: '240px',
@@ -47,46 +47,49 @@ export default function Sidebar() {
 
       {/* Navigation */}
       <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', overflowY: 'auto' }}>
-        {navItems.map(({ label, path, icon: Icon, badge, badgeColor }) => (
-          <NavLink
-            key={label}
-            to={path}
-            style={({ isActive }) => ({
-              textDecoration: 'none',
-              display: 'flex', alignItems: 'center', gap: '10px',
-              padding: '10px 12px', borderRadius: '10px',
-              border: isActive ? '1px solid rgba(0,201,177,0.2)' : '1px solid transparent',
-              cursor: 'pointer', width: '100%', textAlign: 'left',
-              transition: 'all 200ms ease',
-              background: isActive ? 'rgba(0,201,177,0.12)' : 'transparent',
-              color: isActive ? '#00C9B1' : '#64748b',
-            })}
-            className={({ isActive }) => (isActive ? "" : "sidebar-link-hover")}
-          >
-            {({ isActive }) => (
-              <>
-                <Icon
-                  size={18}
-                  style={{
-                    flexShrink: 0,
-                    filter: isActive ? 'drop-shadow(0 0 6px #00C9B1)' : 'none',
-                    color: isActive ? '#00C9B1' : 'inherit',
-                  }}
-                />
-                <span style={{ flex: 1, fontSize: '13px', fontWeight: isActive ? 600 : 400 }}>{label}</span>
-                {badge && (
-                  <span style={{
-                    fontSize: '10px', fontWeight: 700, padding: '2px 6px',
-                    borderRadius: '9999px', letterSpacing: '0.05em',
-                    ...badgeStyles[badgeColor],
-                  }}>
-                    {badge}
-                  </span>
-                )}
-              </>
-            )}
-          </NavLink>
-        ))}
+        {navItems.map(({ label, path, icon: Icon, badge, badgeColor }) => {
+          const displayLabel = (userRole === 'admin' && label === 'Activities') ? 'Admin Management' : label;
+          return (
+            <NavLink
+              key={label}
+              to={path}
+              style={({ isActive }) => ({
+                textDecoration: 'none',
+                display: 'flex', alignItems: 'center', gap: '10px',
+                padding: '10px 12px', borderRadius: '10px',
+                border: isActive ? (userRole === 'admin' ? '1px solid rgba(204,102,255,0.2)' : '1px solid rgba(0,201,177,0.2)') : '1px solid transparent',
+                cursor: 'pointer', width: '100%', textAlign: 'left',
+                transition: 'all 200ms ease',
+                background: isActive ? (userRole === 'admin' ? 'rgba(204,102,255,0.12)' : 'rgba(0,201,177,0.12)') : 'transparent',
+                color: isActive ? (userRole === 'admin' ? '#CC66FF' : '#00C9B1') : '#64748b',
+              })}
+              className={({ isActive }) => (isActive ? "" : "sidebar-link-hover")}
+            >
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    size={18}
+                    style={{
+                      flexShrink: 0,
+                      filter: isActive ? (userRole === 'admin' ? 'drop-shadow(0 0 6px #CC66FF)' : 'drop-shadow(0 0 6px #00C9B1)') : 'none',
+                      color: isActive ? (userRole === 'admin' ? '#CC66FF' : '#00C9B1') : 'inherit',
+                    }}
+                  />
+                  <span style={{ flex: 1, fontSize: '13px', fontWeight: isActive ? 600 : 400 }}>{displayLabel}</span>
+                  {badge && (
+                    <span style={{
+                      fontSize: '10px', fontWeight: 700, padding: '2px 6px',
+                      borderRadius: '9999px', letterSpacing: '0.05em',
+                      ...badgeStyles[badgeColor],
+                    }}>
+                      {badge}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          );
+        })}
 
         {/* Zones section */}
         <div style={{ marginTop: '16px' }}>
@@ -121,8 +124,12 @@ export default function Sidebar() {
             </div>
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: '13px', fontWeight: 500, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Admin User</div>
-            <div style={{ fontSize: '11px', color: '#64748b' }}>Municipal Authority</div>
+            <div style={{ fontSize: '13px', fontWeight: 500, color: '#f8fafc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              {userRole === 'admin' ? 'Administrator' : 'Citizen User'}
+            </div>
+            <div style={{ fontSize: '11px', color: '#64748b' }}>
+              {userRole === 'admin' ? 'Municipal Authority' : 'Verified Participant'}
+            </div>
           </div>
           <button style={{
             width: '28px', height: '28px', borderRadius: '50%', border: 'none', cursor: 'pointer',

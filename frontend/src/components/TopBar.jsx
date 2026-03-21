@@ -1,5 +1,5 @@
-import { Search, RotateCcw, Bell } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { Search, RotateCcw, Bell, History, Menu } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 
 const routeNames = {
@@ -12,10 +12,12 @@ const routeNames = {
     '/settings': 'Settings',
 };
 
-export default function TopBar({ onRefresh }) {
+export default function TopBar({ onRefresh, userRole }) {
     const [time, setTime] = useState('');
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const [adminMenuOpen, setAdminMenuOpen] = useState(false);
     const location = useLocation();
+    const menuRef = useRef(null);
 
     const handleRefreshClick = () => {
         setIsRefreshing(true);
@@ -33,6 +35,16 @@ export default function TopBar({ onRefresh }) {
         update();
         const id = setInterval(update, 1000);
         return () => clearInterval(id);
+    }, []);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setAdminMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
     return (
@@ -102,21 +114,68 @@ export default function TopBar({ onRefresh }) {
                 <span style={{ fontSize: '11px', fontWeight: 700, color: '#00C9B1', letterSpacing: '0.1em' }}>LIVE</span>
             </div>
 
-            {/* Notifications */}
-            <div style={{ position: 'relative' }}>
-                <button style={{
-                    width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8',
-                }} className="glass-3">
-                    <Bell size={16} />
-                </button>
-                <div style={{
-                    position: 'absolute', top: '-2px', right: '-2px',
-                    width: '16px', height: '16px', borderRadius: '50%',
-                    background: '#ef4444', fontSize: '9px', fontWeight: 700, color: '#fff',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                }}>4</div>
-            </div>
+            {/* Notifications / Admin Menu */}
+            {userRole === 'admin' ? (
+                <div style={{ position: 'relative' }} ref={menuRef}>
+                    <button 
+                        onClick={() => setAdminMenuOpen(!adminMenuOpen)}
+                        style={{
+                            width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: 'pointer',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', color: adminMenuOpen ? '#CC66FF' : '#94a3b8',
+                            background: adminMenuOpen ? 'rgba(204,102,255,0.1)' : 'rgba(255,255,255,0.06)', transition: 'all 200ms ease'
+                        }} 
+                    >
+                        <Menu size={18} />
+                    </button>
+                    {/* Badge */}
+                    <div style={{
+                        position: 'absolute', top: '-2px', right: '-2px',
+                        width: '16px', height: '16px', borderRadius: '50%',
+                        background: '#CC66FF', fontSize: '9px', fontWeight: 700, color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>2</div>
+
+                    {/* Dropdown Menu */}
+                    {adminMenuOpen && (
+                        <div className="glass-2" style={{
+                            position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '240px',
+                            padding: '8px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', zIndex: 50,
+                            boxShadow: '0 10px 25px rgba(0,0,0,0.5)', animation: 'fadeIn 0.2s ease-out'
+                        }}>
+                            <div style={{ padding: '8px 12px', fontSize: '11px', fontWeight: 700, color: '#64748b', letterSpacing: '0.1em' }}>ADMIN CONTROLS</div>
+                            <button style={{
+                                width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px',
+                                border: 'none', background: 'transparent', color: '#f8fafc', fontSize: '14px', cursor: 'pointer',
+                                borderRadius: '8px', transition: 'background 0.2s'
+                            }} className="sidebar-link-hover">
+                                <History size={16} color="#00C9B1" /> System History
+                            </button>
+                            <button style={{
+                                width: '100%', display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 12px',
+                                border: 'none', background: 'transparent', color: '#f8fafc', fontSize: '14px', cursor: 'pointer',
+                                borderRadius: '8px', transition: 'background 0.2s'
+                            }} className="sidebar-link-hover">
+                                <Bell size={16} color="#eab308" /> Active Notifications
+                            </button>
+                        </div>
+                    )}
+                </div>
+            ) : (
+                <div style={{ position: 'relative' }}>
+                    <button style={{
+                        width: '36px', height: '36px', borderRadius: '50%', border: 'none', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8',
+                    }} className="glass-3">
+                        <Bell size={16} />
+                    </button>
+                    <div style={{
+                        position: 'absolute', top: '-2px', right: '-2px',
+                        width: '16px', height: '16px', borderRadius: '50%',
+                        background: '#ef4444', fontSize: '9px', fontWeight: 700, color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>4</div>
+                </div>
+            )}
 
             {/* Clock */}
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>

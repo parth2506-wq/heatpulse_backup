@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { History, Bell, MapPin, Calendar, CheckCircle, Upload, Award, Leaf, Users, User, ArrowRight, ChevronDown } from 'lucide-react';
+import AdminActivitiesView from '../components/AdminActivitiesView';
 
 const activityOptions = [
   'Tree Plantation',
@@ -11,21 +12,35 @@ const activityOptions = [
   'Sprinkler Irrigation in Gardens'
 ];
 
-export default function ActivitiesPage() {
+export default function ActivitiesPage({ userRole }) {
   const [activeTab, setActiveTab] = useState('participant'); 
   
   // Participant State
   const [showHistory, setShowHistory] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [registrations, setRegistrations] = useState([]);
+  const [registrations, setRegistrations] = useState(() => {
+      const saved = localStorage.getItem('heat-pulse-registrations');
+      return saved ? JSON.parse(saved) : [];
+  });
   
   const [showExplore, setShowExplore] = useState(false);
 
   // Available Activities
-  const [activities, setActivities] = useState([
-    { id: 1, type: 'Tree Plantation', name: 'Spring Tree Plantation', area: 'Central Park', date: '2026-04-10', organizerName: 'City Greens', description: 'Join us for mass tree planting.' },
-    { id: 2, type: 'Green Roofing', name: 'Community Roof Garden', area: 'Downtown Community Center', date: '2026-04-15', organizerName: 'Eco Builders', description: 'Help install a self-sustaining green roof.' },
-  ]);
+  const [activities, setActivities] = useState(() => {
+      const saved = localStorage.getItem('heat-pulse-activities');
+      return saved ? JSON.parse(saved) : [
+        { id: 1, type: 'Tree Plantation', name: 'Spring Tree Plantation', area: 'Central Park', date: '2026-04-10', organizerName: 'City Greens', description: 'Join us for mass tree planting.' },
+        { id: 2, type: 'Green Roofing', name: 'Community Roof Garden', area: 'Downtown Community Center', date: '2026-04-15', organizerName: 'Eco Builders', description: 'Help install a self-sustaining green roof.' },
+      ];
+  });
+
+  useEffect(() => {
+      localStorage.setItem('heat-pulse-registrations', JSON.stringify(registrations));
+  }, [registrations]);
+
+  useEffect(() => {
+      localStorage.setItem('heat-pulse-activities', JSON.stringify(activities));
+  }, [activities]);
 
   // Registration Form State
   const [regForm, setRegForm] = useState({ fullName: '', address: '', mobile: '', email: '', activity: '', area: '', date: '', activityId: null });
@@ -130,6 +145,10 @@ export default function ActivitiesPage() {
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   };
+
+  if (userRole === 'admin') {
+      return <AdminActivitiesView activities={activities} registrations={registrations} />;
+  }
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '32px', position: 'relative' }}>

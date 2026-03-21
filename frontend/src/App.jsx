@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import Sidebar from './components/Sidebar';
@@ -19,14 +19,28 @@ import {
 
 export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return localStorage.getItem('heat-pulse-auth') === 'true';
+  });
+  
+  const [userRole, setUserRole] = useState(() => {
+    return localStorage.getItem('heat-pulse-role') || null;
+  });
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
   };
 
+  const handleLogin = (role) => {
+    localStorage.setItem('heat-pulse-auth', 'true');
+    localStorage.setItem('heat-pulse-role', role);
+    setIsAuthenticated(true);
+    setUserRole(role);
+  };
+
   if (!isAuthenticated) {
-    return <Login onLogin={() => setIsAuthenticated(true)} />;
+    return <Login onLogin={handleLogin} />;
   }
 
   return (
@@ -65,11 +79,11 @@ export default function App() {
         </div>
 
         {/* Sidebar */}
-        <Sidebar />
+        <Sidebar userRole={userRole} />
 
         {/* Right column: TopBar + Page Content */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-          <TopBar onRefresh={handleRefresh} />
+          <TopBar onRefresh={handleRefresh} userRole={userRole} />
           
           {/* Router Content Layout */}
           <div key={refreshKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
@@ -81,7 +95,7 @@ export default function App() {
               <Route path="/simulator" element={<SimulatorPage />} />
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
-              <Route path="/activities" element={<ActivitiesPage />} />
+              <Route path="/activities" element={<ActivitiesPage userRole={userRole} />} />
               <Route path="/settings" element={<SettingsPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
