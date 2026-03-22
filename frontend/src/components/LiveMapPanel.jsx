@@ -32,9 +32,9 @@ export default function LiveMapPanel() {
 
     return (
         <div style={{ flex: 1, borderRadius: '16px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.1)', position: 'relative' }}>
-            <MapContainer 
-                center={[20.9320, 77.7523]} 
-                zoom={13} 
+            <MapContainer
+                center={[20.9320, 77.7523]}
+                zoom={13}
                 zoomControl={false}
                 style={{ height: '100%', width: '100%', background: '#0a0f1e' }}
             >
@@ -43,7 +43,7 @@ export default function LiveMapPanel() {
                     url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                     attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
                 />
-                
+
                 {loading && (
                     <div style={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,15,30,0.8)', backdropFilter: 'blur(4px)' }}>
                         <div className="shimmer-card" style={{ width: '120px', height: '40px', borderRadius: '20px' }} />
@@ -57,11 +57,11 @@ export default function LiveMapPanel() {
                         </div>
                     </div>
                 )}
-                
+
                 {zones.map(zone => {
                     const isHot = zone.risk >= 50;
                     const color = isHot ? '#ef4444' : (zone.risk >= 30 ? '#f59e0b' : '#00C9B1');
-                    
+
                     return (
                         <CircleMarker
                             key={zone.id}
@@ -71,7 +71,7 @@ export default function LiveMapPanel() {
                         >
                             <Popup>
                                 <div style={{ minWidth: '120px' }}>
-                                    <h3 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>Zone {zone.id}</h3>
+                                    <h3 style={{ margin: '0 0 6px 0', fontSize: '15px', fontWeight: 700, color: '#0f172a' }}>{zone.name || `Zone ${zone.id}`}</h3>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
                                         <span style={{ fontSize: '12px', color: '#64748b' }}>Surface:</span>
                                         <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f172a' }}>{zone.temp}°C</span>

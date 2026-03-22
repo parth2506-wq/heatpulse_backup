@@ -10,7 +10,12 @@ export default function HeatMapPage() {
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px', position: 'relative', display: 'flex', flexDirection: 'column' }}>
             {/* View Toggle Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-                <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#f8fafc', margin: 0 }}>Thermal Mapping Console</h2>
+                <div>
+                    <h2 style={{ fontSize: '20px', fontWeight: 600, color: '#f8fafc', margin: 0 }}>Thermal Mapping Console</h2>
+                    <div style={{ fontSize: '13px', color: '#00C9B1', marginTop: '6px', fontWeight: 500 }}>
+                        {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                    </div>
+                </div>
                 
                 <div style={{ display: 'flex', padding: '4px', borderRadius: '12px', background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
                     <button 

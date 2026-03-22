@@ -47,12 +47,12 @@ function getCellData(row, col, timeIndex) {
     const finalPalette = COLOR_MAPPINGS[paletteNameList[idx]];
 
     const color = finalPalette[(row + col) % finalPalette.length];
-    const isHot = idx >= 4; 
+    const isHot = idx >= 4;
     const glow = (baseGlow && isHot) ? baseGlow : null;
 
     // Calculate dynamic temperature
     const baseT = 20 + ((row * COLS + col) / (ROWS * COLS)) * 22;
-    const finalTemp = baseT + (heatFactor * 3.5); 
+    const finalTemp = baseT + (heatFactor * 3.5);
 
     const generatedRisk = finalTemp > 38 ? 'Critical' : finalTemp > 33 ? 'High' : finalTemp > 28 ? 'Medium' : 'Low';
 
@@ -60,15 +60,20 @@ function getCellData(row, col, timeIndex) {
 }
 
 const zoneLabels = [
-    { name: 'Zone A', row: 1, col: 1, type: 'cool' },
-    { name: 'Zone B', row: 2, col: 20, type: 'hotspot' },
-    { name: 'Zone C', row: 3, col: 11, type: 'hotspot' },
-    { name: 'Zone D', row: 5, col: 16, type: 'neutral' },
-    { name: 'Zone E', row: 7, col: 8, type: 'neutral' },
-    { name: 'Zone F', row: 10, col: 4, type: 'hotspot' },
-    { name: 'Zone G', row: 11, col: 13, type: 'neutral' },
-    { name: 'Zone H', row: 8, col: 22, type: 'cool' },
+    { name: 'Zone A - Rajapeth', row: 1, col: 1, type: 'cool' },
+    { name: 'Zone B - Badnera', row: 2, col: 20, type: 'hotspot' },
+    { name: 'Zone C - Jaistambh', row: 3, col: 11, type: 'hotspot' },
+    { name: 'Zone D - MIDC', row: 5, col: 16, type: 'neutral' },
+    { name: 'Zone E - Shivaji Nagar', row: 7, col: 8, type: 'neutral' },
+    { name: 'Zone F - University', row: 10, col: 4, type: 'hotspot' },
+    { name: 'Zone G - Paratwada Road', row: 11, col: 13, type: 'neutral' },
+    { name: 'Zone H - Wadali', row: 8, col: 22, type: 'cool' },
 ];
+
+const ZONE_NAMES = {
+    A: 'Zone A - Rajapeth', B: 'Zone B - Badnera', C: 'Zone C - Jaistambh', D: 'Zone D - MIDC',
+    E: 'Zone E - Shivaji Nagar', F: 'Zone F - University', G: 'Zone G - Paratwada Road', H: 'Zone H - Wadali'
+};
 
 export default function HeatmapPanel() {
     const [tooltip, setTooltip] = useState(null);
@@ -129,9 +134,9 @@ export default function HeatmapPanel() {
                                         e.currentTarget.style.transform = 'scale(1.3)';
                                         e.currentTarget.style.zIndex = '10';
                                         const parentRect = document.getElementById('heatmap-container').getBoundingClientRect();
-                                        setTooltip({ 
-                                            row, col, color, zone, temp, risk, 
-                                            x: e.clientX - parentRect.left, 
+                                        setTooltip({
+                                            row, col, color, zone, temp, risk,
+                                            x: e.clientX - parentRect.left,
                                             y: e.clientY - parentRect.top,
                                             containerWidth: parentRect.width,
                                             containerHeight: parentRect.height
@@ -139,10 +144,10 @@ export default function HeatmapPanel() {
                                     }}
                                     onMouseMove={e => {
                                         const parentRect = document.getElementById('heatmap-container').getBoundingClientRect();
-                                        setTooltip(prev => prev ? { 
-                                            ...prev, 
-                                            x: e.clientX - parentRect.left, 
-                                            y: e.clientY - parentRect.top 
+                                        setTooltip(prev => prev ? {
+                                            ...prev,
+                                            x: e.clientX - parentRect.left,
+                                            y: e.clientY - parentRect.top
                                         } : null);
                                     }}
                                     onMouseLeave={e => {
@@ -235,7 +240,7 @@ export default function HeatmapPanel() {
                     }} className="glass-pop">
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>
                             <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>
-                                {tooltip.zone ? `Zone ${tooltip.zone}` : 'Unzoned Sector'}
+                                {tooltip.zone ? ZONE_NAMES[tooltip.zone] : 'Unzoned Sector'}
                             </span>
                             <span style={{ fontSize: '10px', color: '#64748b', fontFamily: 'monospace' }}>
                                 R{tooltip.row}:C{tooltip.col}
@@ -249,9 +254,9 @@ export default function HeatmapPanel() {
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <span style={{ fontSize: '11px', color: '#94a3b8' }}>Est. Risk</span>
-                            <span style={{ 
-                                fontSize: '11px', fontWeight: 600, 
-                                color: tooltip.risk === 'Critical' ? '#ef4444' : tooltip.risk === 'High' ? '#f97316' : tooltip.risk === 'Medium' ? '#eab308' : '#00C9B1' 
+                            <span style={{
+                                fontSize: '11px', fontWeight: 600,
+                                color: tooltip.risk === 'Critical' ? '#ef4444' : tooltip.risk === 'High' ? '#f97316' : tooltip.risk === 'Medium' ? '#eab308' : '#00C9B1'
                             }}>
                                 {tooltip.risk}
                             </span>
@@ -262,6 +267,9 @@ export default function HeatmapPanel() {
 
             {/* Time Scrubber */}
             <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(0,0,0,0.2)' }}>
+                <div style={{ fontSize: '11px', fontWeight: 700, color: '#00C9B1', marginBottom: '10px', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                </div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <Clock size={14} style={{ color: '#94a3b8' }} />
@@ -281,10 +289,10 @@ export default function HeatmapPanel() {
                         borderRadius: '9999px',
                         pointerEvents: 'none',
                     }} />
-                    <input 
-                        type="range" min="0" max="23" step="1" 
+                    <input
+                        type="range" min="0" max="23" step="1"
                         value={timeIndex} onChange={e => setTimeIndex(Number(e.target.value))}
-                        style={{ width: '100%', zIndex: 1, position: 'relative', accentColor: '#f8fafc' }} 
+                        style={{ width: '100%', zIndex: 1, position: 'relative', accentColor: '#f8fafc' }}
                     />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#475569', marginTop: '6px', fontWeight: 600 }}>

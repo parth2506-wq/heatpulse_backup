@@ -10,9 +10,9 @@ function getRiskGradient(risk) {
 
 function getZoneColors(risk) {
     if (risk >= 70) return { color: '#ef4444', accentColor: '#ef4444', hotspot: true };
-    if (risk >= 50) return { color: '#f97316', accentColor: '#f97316', hotspot: true }; 
-    if (risk >= 30) return { color: '#f59e0b', accentColor: '#f59e0b', hotspot: false }; 
-    return { color: '#00C9B1', accentColor: '#00C9B1', hotspot: false }; 
+    if (risk >= 50) return { color: '#f97316', accentColor: '#f97316', hotspot: true };
+    if (risk >= 30) return { color: '#f59e0b', accentColor: '#f59e0b', hotspot: false };
+    return { color: '#00C9B1', accentColor: '#00C9B1', hotspot: false };
 }
 
 // Custom animated SVG Sparkline for the Modal
@@ -56,7 +56,7 @@ export default function SensorPanel() {
             .finally(() => setLoading(false));
     }, []);
 
-    const filtered = zones.filter(z => `Zone ${z.id}`.toLowerCase().includes(filter.toLowerCase()));
+    const filtered = zones.filter(z => (z.name || `Zone ${z.id}`).toLowerCase().includes(filter.toLowerCase()));
 
     return (
         <>
@@ -125,7 +125,7 @@ export default function SensorPanel() {
                                 )}
 
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
-                                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>Zone {sensor.id}</span>
+                                    <span style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{sensor.name || `Zone ${sensor.id}`}</span>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <span style={{ fontSize: '22px', fontWeight: 700, color: sensor.color }}>
                                             {sensor.temp}°C
@@ -175,9 +175,9 @@ export default function SensorPanel() {
 
             {/* Modal Overlay container */}
             {selectedSensor && (
-                <div 
+                <div
                     style={{
-                        position: 'fixed', inset: 0, zIndex: 9999, 
+                        position: 'fixed', inset: 0, zIndex: 9999,
                         background: 'rgba(10, 15, 30, 0.7)', backdropFilter: 'blur(12px)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
                         animation: 'fadeIn 200ms ease'
@@ -185,7 +185,7 @@ export default function SensorPanel() {
                     onClick={() => setSelectedSensor(null)} // click backdrop to close
                 >
                     {/* Modal Box */}
-                    <div 
+                    <div
                         className="glass-1"
                         style={{
                             width: '400px', maxWidth: '90%', borderRadius: '24px', padding: '24px',
@@ -196,7 +196,7 @@ export default function SensorPanel() {
                         onClick={e => e.stopPropagation()} // prevent clicks inside from closing
                     >
                         {/* Close Button */}
-                        <button 
+                        <button
                             onClick={() => setSelectedSensor(null)}
                             style={{ position: 'absolute', top: '20px', right: '20px', width: '32px', height: '32px', borderRadius: '16px', border: 'none', background: 'rgba(255,255,255,0.05)', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
                             className="card-hover"
@@ -209,8 +209,8 @@ export default function SensorPanel() {
                                 <MapPin size={24} style={{ color: selectedSensor.color }} />
                             </div>
                             <div>
-                                <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#f8fafc', margin: 0 }}>Zone {selectedSensor.id} Sensor</h2>
-                                <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0', fontFamily: 'monospace' }}>LAT: 20.{Math.floor(Math.random()*9000)+1000} · LNG: 77.{Math.floor(Math.random()*9000)+1000}</p>
+                                <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#f8fafc', margin: 0 }}>{selectedSensor.name || `Zone ${selectedSensor.id}`}</h2>
+                                <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0', fontFamily: 'monospace' }}>LAT: 20.{Math.floor(Math.random() * 9000) + 1000} · LNG: 77.{Math.floor(Math.random() * 9000) + 1000}</p>
                             </div>
                         </div>
 
@@ -238,19 +238,19 @@ export default function SensorPanel() {
                         </div>
 
                         <div style={{ padding: '20px', borderRadius: '16px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', position: 'relative' }}>
-                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8' }}>
                                     <Gauge size={14} />
                                     <span style={{ fontSize: '12px', fontWeight: 600 }}>24H THERMAL TREND</span>
                                 </div>
                                 <span style={{ fontSize: '14px', fontWeight: 700, color: selectedSensor.color }}>{selectedSensor.temp}°C NOW</span>
-                             </div>
-                             <Sparkline color={selectedSensor.color} />
-                             <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '10px', color: '#64748b' }}>
-                                 <span>Yesterday</span>
-                                 <span>Last 6h</span>
-                                 <span>Present</span>
-                             </div>
+                            </div>
+                            <Sparkline color={selectedSensor.color} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '10px', color: '#64748b' }}>
+                                <span>Yesterday</span>
+                                <span>Last 6h</span>
+                                <span>Present</span>
+                            </div>
                         </div>
 
                     </div>
