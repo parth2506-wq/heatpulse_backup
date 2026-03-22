@@ -1,0 +1,9 @@
+zone_name,building_coverage,building_count,green_fraction,impervious_fraction,zone_area_m2
+Zone A — Rajapeth,0.0784,304,0.0035,0.1113,2010617.6
+Zone B — Badnera,0.0003,2,0.0,0.0004,2010617.6
+Zone C — Jaistambh,0.0172,132,0.0,0.0245,2010617.6
+Zone D — MIDC,0.0004,8,0.0,0.0005,2010617.6
+Zone E — Shivaji Nagar,0.0506,207,0.0,0.0718,2010617.6
+Zone F — University,0.002,24,0.0,0.0029,2010617.6
+Zone G — Paratwada Road,0.0139,54,0.0,0.0198,2010617.6
+Zone H — Wadali,0.0099,109,0.0,0.0141,2010617.6

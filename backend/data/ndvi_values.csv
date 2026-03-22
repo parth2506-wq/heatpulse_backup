@@ -1,0 +1,9 @@
+zone_name,ndvi,note
+Zone A — Rajapeth,0.0738,"Near-zero — dense concrete market, no trees"
+Zone B — Badnera,0.0507,Railway gravel + industrial surfaces
+Zone C — Jaistambh,0.081,Few street trees along main road only
+Zone D — MIDC,0.0582,Industrial — minimal vegetation
+Zone E — Shivaji Nagar,0.1484,Residential gardens + street trees
+Zone F — University,0.4801,SGBAU campus — highest NDVI in city
+Zone G — Paratwada Road,0.28,Peri-urban — dry cotton fields in March
+Zone H — Wadali,0.0798,Suburban — scattered trees
