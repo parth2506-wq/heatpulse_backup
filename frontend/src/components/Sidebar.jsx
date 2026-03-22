@@ -1,5 +1,5 @@
-import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, MoreHorizontal, Users } from 'lucide-react';
-import { NavLink } from 'react-router-dom';
+import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, LogOut, LogIn, Users } from 'lucide-react';
+import { NavLink, useNavigate } from 'react-router-dom';
 
 const navItems = [
   { label: 'Overview', path: '/', icon: LayoutDashboard },
@@ -24,7 +24,8 @@ const badgeStyles = {
   red:    { background: 'rgba(239,68,68,0.25)',  color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' },
 };
 
-export default function Sidebar({ userRole }) {
+export default function Sidebar({ userRole, isAuthenticated = true, onLogout }) {
+  const navigate = useNavigate();
   return (
     <aside style={{
       width: '240px',
@@ -47,6 +48,7 @@ export default function Sidebar({ userRole }) {
 
       {/* Navigation */}
       <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', overflowY: 'auto' }}>
+        {/* eslint-disable-next-line no-unused-vars */}
         {navItems.map(({ label, path, icon: Icon, badge, badgeColor }) => {
           const displayLabel = (userRole === 'admin' && label === 'Activities') ? 'Admin Management' : label;
           return (
@@ -128,15 +130,18 @@ export default function Sidebar({ userRole }) {
               {userRole === 'admin' ? 'Administrator' : 'Citizen User'}
             </div>
             <div style={{ fontSize: '11px', color: '#64748b' }}>
-              {userRole === 'admin' ? 'Municipal Authority' : 'Verified Participant'}
+              {isAuthenticated ? (userRole === 'admin' ? 'Municipal Authority' : 'Verified Participant') : 'Guest Mode'}
             </div>
           </div>
-          <button style={{
+          <button 
+            onClick={() => isAuthenticated && onLogout ? onLogout() : navigate('/login')}
+            style={{
             width: '28px', height: '28px', borderRadius: '50%', border: 'none', cursor: 'pointer',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b',
-            background: 'rgba(255,255,255,0.06)', flexShrink: 0,
-          }}>
-            <MoreHorizontal size={14} />
+            display: 'flex', alignItems: 'center', justifyContent: 'center', color: isAuthenticated ? '#ef4444' : '#00C9B1',
+            background: isAuthenticated ? 'rgba(239,68,68,0.1)' : 'rgba(0,201,177,0.1)', flexShrink: 0,
+            transition: 'background 200ms ease, color 200ms ease'
+          }} title={isAuthenticated ? "Logout" : "Login"}>
+            {isAuthenticated ? <LogOut size={14} /> : <LogIn size={14} />}
           </button>
         </div>
       </div>

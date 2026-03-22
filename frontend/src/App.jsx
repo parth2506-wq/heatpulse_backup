@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import Sidebar from './components/Sidebar';
@@ -17,34 +17,34 @@ import {
   ActivitiesPage
 } from './pages';
 
-export default function App() {
+// Protected Route Component
+const ProtectedRoute = ({ children, isAuthenticated, requiredRole, userRole }) => {
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+  
+  if (requiredRole && userRole !== requiredRole) {
+    return <Navigate to="/" replace />; // Redirect to dashboard if unauthorized
+  }
+  
+  return children;
+};
+
+const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole }) => {
   const [refreshKey, setRefreshKey] = useState(0);
-  
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem('heat-pulse-auth') === 'true';
-  });
-  
-  const [userRole, setUserRole] = useState(() => {
-    return localStorage.getItem('heat-pulse-role') || null;
-  });
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
   };
 
-  const handleLogin = (role) => {
-    localStorage.setItem('heat-pulse-auth', 'true');
-    localStorage.setItem('heat-pulse-role', role);
-    setIsAuthenticated(true);
-    setUserRole(role);
+  const handleLogout = () => {
+     sessionStorage.removeItem('heat-pulse-auth');
+     sessionStorage.removeItem('heat-pulse-role');
+     setIsAuthenticated(false);
+     setUserRole(null);
   };
 
-  if (!isAuthenticated) {
-    return <Login onLogin={handleLogin} />;
-  }
-
   return (
-    <BrowserRouter>
       <div style={{
         display: 'grid',
         gridTemplateColumns: '240px 1fr',
@@ -79,7 +79,7 @@ export default function App() {
         </div>
 
         {/* Sidebar */}
-        <Sidebar userRole={userRole} />
+        <Sidebar userRole={userRole} isAuthenticated={isAuthenticated} onLogout={handleLogout} />
 
         {/* Right column: TopBar + Page Content */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
@@ -88,6 +88,7 @@ export default function App() {
           {/* Router Content Layout */}
           <div key={refreshKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
             <Routes>
+              {/* Common Routes */}
               <Route path="/" element={<Overview />} />
               <Route path="/overview" element={<Navigate to="/" replace />} />
               <Route path="/heatmap" element={<HeatMapPage />} />
@@ -97,11 +98,56 @@ export default function App() {
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/activities" element={<ActivitiesPage userRole={userRole} />} />
               <Route path="/settings" element={<SettingsPage />} />
+              
+              {/* Role-specific Dashboard fallbacks */}
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
+              <Route path="/admin" element={
+                 <ProtectedRoute isAuthenticated={isAuthenticated} requiredRole="admin" userRole={userRole}>
+                    <Navigate to="/" replace />
+                 </ProtectedRoute>
+              } />
+
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </div>
         </div>
       </div>
+  );
+};
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return sessionStorage.getItem('heat-pulse-auth') === 'true';
+  });
+  
+  const [userRole, setUserRole] = useState(() => {
+    return sessionStorage.getItem('heat-pulse-role') || null;
+  });
+
+  const handleLogin = (role) => {
+    sessionStorage.setItem('heat-pulse-auth', 'true');
+    sessionStorage.setItem('heat-pulse-role', role);
+    setIsAuthenticated(true);
+    setUserRole(role);
+  };
+
+  return (
+    <BrowserRouter>
+       <Routes>
+           <Route path="/login" element={
+               isAuthenticated ? (
+                  <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />
+               ) : (
+                  <Login onLogin={handleLogin} />
+               )
+           } />
+           
+           <Route path="/*" element={
+               <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole}>
+                  <MainLayout isAuthenticated={isAuthenticated} userRole={userRole} setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />
+               </ProtectedRoute>
+           } />
+       </Routes>
     </BrowserRouter>
   );
 }
