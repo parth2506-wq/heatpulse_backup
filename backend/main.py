@@ -418,6 +418,8 @@ def sensor_data(db: Session = Depends(get_db)):
             # id must be the letter so SensorPanel can display "Zone {id}"
             "id":       letter,
             "name":     full_name.replace(" — ", " - "),
+            "lat":      coords["lat"],
+            "lng":      coords["lng"],
             "temp":     round(latest.temperature, 1),
             "status":   status,
             "humidity": round(latest.humidity  or 0, 0),

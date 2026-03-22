@@ -40,14 +40,14 @@ def generate_sensor_reading(zone_name:    str,
     """
     np.random.seed(hash(f"{zone_name}{hour}") % (2 ** 31))
 
-    # Air temp: Anchor to actual weather, add dynamic UHI effect
+    # Air temp: LST minus canopy cooling offset
+    # Amravati offset larger than coastal cities (less humidity)
     canopy_offset = 5.0 * (1 - ndvi)
+    air_temp      = lst_celsius - canopy_offset
+
+    # Blend with actual weather observation
     if base_weather.get("temperature"):
-        actual = base_weather["temperature"]
-        uhi_boost = max(0.0, (lst_celsius - actual) * 0.15)
-        air_temp  = actual + uhi_boost - (canopy_offset * 0.3)
-    else:
-        air_temp = lst_celsius - canopy_offset
+        air_temp = 0.65 * air_temp + 0.35 * base_weather["temperature"]
 
     air_temp += np.random.normal(0, noise_scale)
 

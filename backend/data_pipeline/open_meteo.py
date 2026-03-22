@@ -7,35 +7,35 @@ from typing import Optional
 # Based on AMC ward boundaries and field survey literature
 AMRAVATI_ZONES = {
     "Zone A — Rajapeth": {
-        "lat": 20.938, "lng": 77.762,
+        "lat": 20.920, "lng": 77.755,
         "description": "Dense commercial core — Rajapeth market area",
     },
     "Zone B — Badnera": {
-        "lat": 20.920, "lng": 77.795,
+        "lat": 20.861, "lng": 77.737,
         "description": "Railway junction + industrial — Badnera",
     },
     "Zone C — Jaistambh": {
-        "lat": 20.934, "lng": 77.748,
+        "lat": 20.932, "lng": 77.756,
         "description": "Jaistambh Chowk — dense residential + commercial",
     },
     "Zone D — MIDC": {
-        "lat": 20.910, "lng": 77.780,
+        "lat": 20.888, "lng": 77.761,
         "description": "MIDC industrial area — high thermal mass",
     },
     "Zone E — Shivaji Nagar": {
-        "lat": 20.945, "lng": 77.755,
+        "lat": 20.949, "lng": 77.765,
         "description": "Residential Shivaji Nagar — medium density",
     },
     "Zone F — University": {
-        "lat": 20.928, "lng": 77.735,
+        "lat": 20.937, "lng": 77.808,
         "description": "SGBAU campus — largest green cool island in city",
     },
     "Zone G — Paratwada Road": {
-        "lat": 20.955, "lng": 77.760,
+        "lat": 20.962, "lng": 77.741,
         "description": "Peri-urban northern fringe — mixed agriculture",
     },
     "Zone H — Wadali": {
-        "lat": 20.918, "lng": 77.742,
+        "lat": 20.916, "lng": 77.769,
         "description": "Wadali — suburban residential, scattered green",
     },
 }

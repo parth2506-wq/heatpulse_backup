@@ -1,7 +1,19 @@
 import 'leaflet/dist/leaflet.css';
-import { MapContainer, TileLayer, CircleMarker, Popup, ZoomControl } from 'react-leaflet';
+import { MapContainer, TileLayer, CircleMarker, Popup, ZoomControl, useMap } from 'react-leaflet';
 import { useState, useEffect } from 'react';
+import L from 'leaflet';
 import { getSensorData } from '../services/api';
+
+function MapBounds({ zones }) {
+    const map = useMap();
+    useEffect(() => {
+        if (zones.length > 0) {
+            const bounds = L.latLngBounds(zones.map(z => [z.lat, z.lng]));
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+    }, [map, zones]);
+    return null;
+}
 
 export default function LiveMapPanel() {
     const [zones, setZones] = useState([]);
@@ -10,18 +22,7 @@ export default function LiveMapPanel() {
 
     useEffect(() => {
         getSensorData().then(data => {
-            // Distribute mock locations around Amravati center (approx 20.9320, 77.7523)
-            const mapData = data.map((z, i) => {
-                // Fixed pseudo-random offsets for consistent zone placement
-                const latOffset = Math.sin(i * 13) * 0.04;
-                const lngOffset = Math.cos(i * 17) * 0.04;
-                return {
-                    ...z,
-                    lat: 20.9320 + latOffset,
-                    lng: 77.7523 + lngOffset,
-                };
-            });
-            setZones(mapData);
+            setZones(data);
         }).catch(err => {
             console.error(err);
             setError(true);
@@ -43,6 +44,8 @@ export default function LiveMapPanel() {
                     url="https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png"
                     attribution='&copy; <a href="https://carto.com/attributions">CARTO</a>'
                 />
+                
+                <MapBounds zones={zones} />
 
                 {loading && (
                     <div style={{ position: 'absolute', inset: 0, zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(10,15,30,0.8)', backdropFilter: 'blur(4px)' }}>

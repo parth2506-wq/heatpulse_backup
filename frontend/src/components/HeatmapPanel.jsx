@@ -27,11 +27,14 @@ function getCellData(row, col, timeIndex) {
     let zone = null;
     let baseGlow = null;
 
-    if (row <= 3 && col <= 6) { basePalette = 'blues'; zone = 'A'; }
-    else if (row >= 8 && col >= 18) { basePalette = 'aquas'; zone = 'H'; }
-    else if (row >= 2 && row <= 6 && col >= 10 && col <= 15) { basePalette = 'reds'; zone = 'C'; baseGlow = 'rgba(239,68,68,0.8)'; }
-    else if (row >= 9 && row <= 12 && col >= 3 && col <= 7) { basePalette = 'oranges'; zone = 'F'; baseGlow = 'rgba(249,115,22,0.7)'; }
-    else if (row >= 1 && row <= 4 && col >= 19 && col <= 23) { basePalette = 'reds'; zone = 'B'; baseGlow = 'rgba(239,68,68,0.6)'; }
+    if (row <= 1 && col <= 4) { basePalette = 'aquas'; zone = 'G'; }
+    else if (row >= 1 && row <= 3 && col >= 8 && col <= 12) { basePalette = 'yellows'; zone = 'E'; }
+    else if (row >= 2 && row <= 5 && col >= 22) { basePalette = 'oranges'; zone = 'F'; baseGlow = 'rgba(249,115,22,0.7)'; }
+    else if (row === 4 && col >= 6 && col <= 9) { basePalette = 'reds'; zone = 'C'; baseGlow = 'rgba(239,68,68,0.8)'; }
+    else if (row >= 5 && row <= 7 && col >= 4 && col <= 7) { basePalette = 'blues'; zone = 'A'; }
+    else if (row >= 6 && row <= 8 && col >= 9 && col <= 13) { basePalette = 'aquas'; zone = 'H'; }
+    else if (row >= 9 && row <= 11 && col >= 6 && col <= 10) { basePalette = 'yellows'; zone = 'D'; }
+    else if (row >= 12 && col <= 3) { basePalette = 'reds'; zone = 'B'; baseGlow = 'rgba(239,68,68,0.8)'; }
     else {
         const t = (row * COLS + col) / (ROWS * COLS);
         if (t < 0.25) basePalette = 'teals';
@@ -60,14 +63,14 @@ function getCellData(row, col, timeIndex) {
 }
 
 const zoneLabels = [
-    { name: 'Zone A - Rajapeth', row: 1, col: 1, type: 'cool' },
-    { name: 'Zone B - Badnera', row: 2, col: 20, type: 'hotspot' },
-    { name: 'Zone C - Jaistambh', row: 3, col: 11, type: 'hotspot' },
-    { name: 'Zone D - MIDC', row: 5, col: 16, type: 'neutral' },
-    { name: 'Zone E - Shivaji Nagar', row: 7, col: 8, type: 'neutral' },
-    { name: 'Zone F - University', row: 10, col: 4, type: 'hotspot' },
-    { name: 'Zone G - Paratwada Road', row: 11, col: 13, type: 'neutral' },
-    { name: 'Zone H - Wadali', row: 8, col: 22, type: 'cool' },
+    { name: 'Zone A - Rajapeth', row: 6, col: 6, type: 'cool' },
+    { name: 'Zone B - Badnera', row: 13, col: 1, type: 'hotspot' },
+    { name: 'Zone C - Jaistambh', row: 4, col: 7, type: 'hotspot' },
+    { name: 'Zone D - MIDC', row: 10, col: 8, type: 'neutral' },
+    { name: 'Zone E - Shivaji Nagar', row: 2, col: 10, type: 'neutral' },
+    { name: 'Zone F - University', row: 3, col: 24, type: 'hotspot' },
+    { name: 'Zone G - Paratwada Road', row: 0, col: 2, type: 'neutral' },
+    { name: 'Zone H - Wadali', row: 7, col: 11, type: 'cool' },
 ];
 
 const ZONE_NAMES = {
