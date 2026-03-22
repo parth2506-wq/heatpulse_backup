@@ -1,5 +1,6 @@
 import { Lightbulb, MapPin, Sun, Leaf, Droplets, Umbrella, Trees } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { getRecommendations } from '../services/api';
 
 // Map icon string names from JSON to actual Lucide components
@@ -21,6 +22,7 @@ const PRIORITY_STYLE = {
 };
 
 export default function RecommendationsPanel() {
+    const navigate = useNavigate();
     const [recs, setRecs] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -100,6 +102,7 @@ export default function RecommendationsPanel() {
 
                                 {/* Apply button */}
                                 <button
+                                    onClick={() => navigate('/activities')}
                                     style={{
                                         padding: '5px 12px', borderRadius: '8px', fontSize: '12px', fontWeight: 600,
                                         color: '#00C9B1', background: 'transparent', border: '1px solid rgba(0,201,177,0.35)',

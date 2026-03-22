@@ -4,3 +4,6 @@ sqlalchemy
 scikit-learn
 pandas
 joblib
+apscheduler
+requests
+geopandas
