@@ -2,6 +2,7 @@ import { Search, RotateCcw, Bell, History, Menu } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getAlerts, getSensorData } from '../services/api';
+import SensorDetailModal from './SensorDetailModal';
 
 const routeNames = {
     '/': 'Overview',
@@ -27,6 +28,7 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
     const [searchResults, setSearchResults] = useState([]);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [sensorData, setSensorData] = useState([]);
+    const [selectedZone, setSelectedZone] = useState(null);
 
     const location = useLocation();
     const menuRef = useRef(null);
@@ -42,7 +44,9 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
         }).catch(err => console.error(err));
 
         getSensorData().then(data => {
-            if (data && data.data) {
+            if (Array.isArray(data)) {
+                setSensorData(data);
+            } else if (data && data.data) {
                 const allZones = [
                     ...(data.data.HOTSPOT || []),
                     ...(data.data.WARNING || []),
@@ -78,7 +82,7 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
         }
         const query = searchQuery.toLowerCase();
         const results = sensorData.filter(z => 
-            (z.zone_name || '').toLowerCase().includes(query)
+            (z.name || z.zone_name || '').toLowerCase().includes(query)
         );
         setSearchResults(results);
     }, [searchQuery, sensorData]);
@@ -151,17 +155,19 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
                                 let color = '#00C9B1';
                                 if (zone.status === 'HOTSPOT' || zone.status === 'CRITICAL') color = '#ef4444';
                                 else if (zone.status === 'WARNING') color = '#f97316';
+                                const zoneName = zone.name || zone.zone_name || 'Unknown';
+                                const temp = zone.temp ?? zone.temperature;
                                 
                                 return (
                                     <div key={idx} className="sidebar-link-hover" style={{ 
                                         padding: '10px 12px', borderRadius: '8px', display: 'flex', 
                                         justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' 
-                                    }} onClick={() => setSearchQuery(zone.zone_name)}>
+                                    }} onClick={() => { setSelectedZone(zone); setSearchQuery(zoneName); setIsSearchFocused(false); }}>
                                         <div>
-                                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{zone.zone_name}</div>
+                                            <div style={{ fontSize: '13px', fontWeight: 600, color: '#f8fafc' }}>{zoneName}</div>
                                             <div style={{ fontSize: '11px', color: color, fontWeight: 700, marginTop: '2px' }}>{zone.status || 'NORMAL'}</div>
                                         </div>
-                                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>{zone.temperature.toFixed(1)}°C</div>
+                                        <div style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>{temp != null ? temp.toFixed(1) : '—'}°C</div>
                                     </div>
                                 );
                             })
@@ -302,6 +308,11 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
                 <span style={{ fontSize: '13px', fontFamily: 'monospace', fontWeight: 500, color: '#94a3b8' }}>{time}</span>
                 <span style={{ fontSize: '10px', color: '#475569' }}>UTC+5:30</span>
             </div>
+
+            {/* Zone detail modal from search */}
+            {selectedZone && (
+                <SensorDetailModal sensor={selectedZone} onClose={() => setSelectedZone(null)} />
+            )}
         </header>
     );
 }
