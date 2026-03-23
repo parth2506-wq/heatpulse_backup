@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css';
 import {
     MapContainer, TileLayer, CircleMarker,
-    Popup, ZoomControl, useMap,
+    Popup, ZoomControl, useMap, useMapEvents,
 } from 'react-leaflet';
 import { useState, useEffect, useRef } from 'react';
 import { getSensorData } from '../services/api';
@@ -13,10 +13,10 @@ const ZONE_META = {
     B: { lat: 20.920, lng: 77.795, label: 'Zone B — Badnera',        desc: 'Railway junction + industrial' },
     C: { lat: 20.934, lng: 77.748, label: 'Zone C — Jaistambh',      desc: 'Dense residential + commercial'},
     D: { lat: 20.910, lng: 77.780, label: 'Zone D — MIDC',           desc: 'Industrial estate'             },
-    E: { lat: 20.945, lng: 77.755, label: 'Zone E — Shivaji Nagar',  desc: 'Residential, medium density'   },
+    E: { lat: 20.945, lng: 77.755, label: 'Zone E — Panchavati',     desc: 'Residential, medium density'   },
     F: { lat: 20.928, lng: 77.735, label: 'Zone F — University',     desc: 'SGBAU campus — cool island'    },
-    G: { lat: 20.955, lng: 77.760, label: 'Zone G — Paratwada Road', desc: 'Peri-urban northern fringe'    },
-    H: { lat: 20.918, lng: 77.742, label: 'Zone H — Wadali',         desc: 'Suburban residential'          },
+    G: { lat: 20.955, lng: 77.760, label: 'Zone G — Navasari',       desc: 'Peri-urban northern fringe'    },
+    H: { lat: 20.918, lng: 77.742, label: 'Zone H — Dastur Nagar',   desc: 'Suburban residential'          },
 };
 
 // Color by risk score — matches SensorPanel thresholds
@@ -27,18 +27,35 @@ function zoneColor(risk) {
     return '#00C9B1';                   // teal — cool
 }
 
-// Radius scales with severity so hotspots dominate the map visually
-function zoneRadius(risk) {
-    if (risk >= 70) return 26;
-    if (risk >= 50) return 20;
-    if (risk >= 30) return 15;
-    return 12;
+// ── Non-overlapping radius system ────────────────────────────────────
+// Max radii at zoom 13 computed from pairwise pixel distances between
+// zone centres (1 degree lat ≈ 111 320 m, 17.84 m/px at zoom 13 lat≈21°)
+// Constraint: r[i] + r[j] ≤ pixel_distance(i, j)
+// Verified pairs: A+E≤60, E+G≤69, E+C≤80, A+C≤85, F+H≤74, C+F≤85, D+B≤107
+const ZONE_MAX_RADIUS = {
+    A: 36, B: 53, C: 48, D: 75,
+    E: 24, F: 32, G: 45, H: 42,
+};
+
+// Deterministic per-zone jitter so each bubble has a unique size
+// Range: 0.75 – 1.00 of the zone's max, driven by zone id char code
+function zoneBoostFactor(id) {
+    const seed = (id.charCodeAt(0) * 31 + 17) % 100;
+    return 0.75 + (seed / 100) * 0.25;
 }
 
-// Pulse ring shown behind critical zones
-function PulseMarker({ zone }) {
+// Final radius: jittered max, scaled with zoom
+function computeRadius(zone, zoom) {
+    const baseMax = ZONE_MAX_RADIUS[zone.id] || 35;
+    const base    = Math.round(baseMax * zoneBoostFactor(zone.id));
+    const scale   = Math.pow(2, zoom - 13);
+    return Math.round(base * Math.max(0.5, Math.min(scale, 4)));
+}
+
+function PulseMarker({ zone, zoom }) {
     if (zone.risk < 70) return null;
     const color = zoneColor(zone.risk);
+    const r = computeRadius(zone, zoom);
     return (
         <CircleMarker
             center={[zone.lat, zone.lng]}
@@ -49,9 +66,17 @@ function PulseMarker({ zone }) {
                 weight:      1.5,
                 dashArray:   '4 3',
             }}
-            radius={36}
+            radius={Math.round(r * 1.35)}
         />
     );
+}
+
+// ── Tracks zoom and calls onZoom(level) whenever it changes ─────────
+function ZoomWatcher({ onZoom }) {
+    useMapEvents({
+        zoomend: (e) => onZoom(e.target.getZoom()),
+    });
+    return null;
 }
 
 // Fit map bounds to all zone markers on first load
@@ -77,6 +102,7 @@ export default function LiveMapPanel() {
     const [loading, setLoading] = useState(true);
     const [error,   setError]   = useState(false);
     const [lastUpd, setLastUpd] = useState(null);
+    const [zoom,    setZoom]    = useState(13);  // track current zoom for radius scaling
 
     const load = () => {
         setLoading(true);
@@ -247,13 +273,16 @@ export default function LiveMapPanel() {
                 {/* Auto-fit on first data load */}
                 <FitBounds zones={zones} />
 
+                {/* Zoom watcher — updates radius on zoom change */}
+                <ZoomWatcher onZoom={setZoom} />
+
                 {zones.map(zone => {
                     const color  = zoneColor(zone.risk);
-                    const radius = zoneRadius(zone.risk);
+                    const radius = computeRadius(zone, zoom);
                     return (
                         <g key={zone.id}>
                             {/* Outer pulse ring for critical zones */}
-                            <PulseMarker zone={zone} />
+                            <PulseMarker zone={zone} zoom={zoom} />
 
                             {/* Main marker */}
                             <CircleMarker

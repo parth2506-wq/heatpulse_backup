@@ -202,10 +202,10 @@ ZONE_ID_MAP = {
     "Zone B — Badnera":        "B",
     "Zone C — Jaistambh":      "C",
     "Zone D — MIDC":           "D",
-    "Zone E — Shivaji Nagar":  "E",
+    "Zone E — Panchavati":      "E",
     "Zone F — University":     "F",
-    "Zone G — Paratwada Road": "G",
-    "Zone H — Wadali":         "H",
+    "Zone G — Navasari":       "G",
+    "Zone H — Dastur Nagar":   "H",
 }
 
 # Reverse map: letter → full name (for looking up DB rows)

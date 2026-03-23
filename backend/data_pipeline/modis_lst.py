@@ -176,7 +176,7 @@ def simulate_modis_lst_amravati() -> pd.DataFrame:
             4.8, 0.8,
             "Industrial sheds — high surface emissivity"
         ),
-        "Zone E — Shivaji Nagar": (
+        "Zone E — Panchavati": (
             2.1, 0.4,
             "Residential — some street trees"
         ),
@@ -184,7 +184,7 @@ def simulate_modis_lst_amravati() -> pd.DataFrame:
             -0.8, 0.3,
             "SGBAU campus — cooling island, dense trees"
         ),
-        "Zone G — Paratwada Road": (
+        "Zone G — Navasari": (
             0.4, 0.5,
             "Peri-urban — dry cotton fields in March"
         ),

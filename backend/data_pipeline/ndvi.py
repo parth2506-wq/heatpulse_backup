@@ -37,7 +37,7 @@ def simulate_ndvi_amravati() -> pd.DataFrame:
             0.05, 0.02,
             "Industrial — minimal vegetation"
         ),
-        "Zone E — Shivaji Nagar": (
+        "Zone E — Panchavati": (
             0.18, 0.04,
             "Residential gardens + street trees"
         ),
@@ -45,7 +45,7 @@ def simulate_ndvi_amravati() -> pd.DataFrame:
             0.48, 0.06,
             "SGBAU campus — highest NDVI in city"
         ),
-        "Zone G — Paratwada Road": (
+        "Zone G — Navasari": (
             0.28, 0.05,
             "Peri-urban — dry cotton fields in March"
         ),

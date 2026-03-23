@@ -22,21 +22,21 @@ AMRAVATI_ZONES = {
         "lat": 20.888, "lng": 77.761,
         "description": "MIDC industrial area — high thermal mass",
     },
-    "Zone E — Shivaji Nagar": {
-        "lat": 20.949, "lng": 77.765,
-        "description": "Residential Shivaji Nagar — medium density",
+    "Zone E — Panchavati": {
+        "lat": 20.945, "lng": 77.755,
+        "description": "Residential Panchavati — medium density, some gardens",
     },
     "Zone F — University": {
         "lat": 20.937, "lng": 77.808,
         "description": "SGBAU campus — largest green cool island in city",
     },
-    "Zone G — Paratwada Road": {
-        "lat": 20.962, "lng": 77.741,
-        "description": "Peri-urban northern fringe — mixed agriculture",
+    "Zone G — Navasari": {
+        "lat": 20.955, "lng": 77.760,
+        "description": "Navasari — peri-urban northern fringe, dry fields, agriculture",
     },
-    "Zone H — Wadali": {
-        "lat": 20.916, "lng": 77.769,
-        "description": "Wadali — suburban residential, scattered green",
+    "Zone H — Dastur Nagar": {
+        "lat": 20.918, "lng": 77.742,
+        "description": "Dastur Nagar — suburban residential, scattered green",
     },
 }
 
