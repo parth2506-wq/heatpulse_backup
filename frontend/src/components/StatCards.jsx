@@ -59,6 +59,18 @@ export default function StatCards() {
     // Delta stays from server (compares to 1h ago) — fine to keep
     const hotspotsDelta  = summary.hotspotsDelta ?? 0;
 
+    // Dynamic color for City Avg Temp based on thresholds
+    const avgTemp = summary.avgTemp;
+    const tempColor = avgTemp >= critThreshold ? '#ef4444' : avgTemp >= warnThreshold ? '#f97316' : '#00C9B1';
+    const tempBg    = avgTemp >= critThreshold ? 'rgba(239,68,68,0.15)' : avgTemp >= warnThreshold ? 'rgba(249,115,22,0.15)' : 'rgba(0,201,177,0.15)';
+    const tempBdr   = avgTemp >= critThreshold ? 'rgba(239,68,68,0.3)'  : avgTemp >= warnThreshold ? 'rgba(249,115,22,0.3)'  : 'rgba(0,201,177,0.3)';
+
+    // Dynamic color for Heat Risk Score
+    const riskScore = summary.heatRiskScore;
+    const riskColor = riskScore > 75 ? '#ef4444' : riskScore > 50 ? '#f97316' : '#00C9B1';
+    const riskBg    = riskScore > 75 ? 'rgba(239,68,68,0.15)' : riskScore > 50 ? 'rgba(249,115,22,0.15)' : 'rgba(0,201,177,0.15)';
+    const riskBdr   = riskScore > 75 ? 'rgba(239,68,68,0.3)'  : riskScore > 50 ? 'rgba(249,115,22,0.3)'  : 'rgba(0,201,177,0.3)';
+
     const cards = [
         {
             id:          'avg-temp',
@@ -66,10 +78,10 @@ export default function StatCards() {
             value:       `${summary.avgTemp}°C`,
             delta:       `${summary.avgTempDelta > 0 ? '+' : ''}${summary.avgTempDelta}° vs yesterday`,
             deltaDir:    summary.avgTempDelta > 0 ? 'up' : 'neutral',
-            color:       '#f97316',
+            color:       tempColor,
             Icon:        Thermometer,
-            iconBg:      'rgba(249,115,22,0.15)',
-            iconBorder:  'rgba(249,115,22,0.3)',
+            iconBg:      tempBg,
+            iconBorder:  tempBdr,
         },
         {
             id:          'hotspots',
@@ -102,10 +114,10 @@ export default function StatCards() {
             value:       `${summary.heatRiskScore}/100`,
             delta:       summary.heatRiskScore > 75 ? 'High risk level' : 'Moderate risk',
             deltaDir:    summary.heatRiskScore > 75 ? 'up' : 'neutral',
-            color:       '#f59e0b',
+            color:       riskColor,
             Icon:        Activity,
-            iconBg:      'rgba(245,158,11,0.15)',
-            iconBorder:  'rgba(245,158,11,0.3)',
+            iconBg:      riskBg,
+            iconBorder:  riskBdr,
             progress:    summary.heatRiskScore,
         },
     ];

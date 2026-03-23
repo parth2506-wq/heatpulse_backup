@@ -35,14 +35,19 @@ export default function SensorPanel({ globalSearchQuery = '' }) {
     const warnTemp = parseFloat(localStorage.getItem('heatpulse_settings_warn') || '35.0');
     const critTemp = parseFloat(localStorage.getItem('heatpulse_settings_crit') || '38.5');
 
-    function getZoneColors(temp) {
-        if (temp >= critTemp) return { 
-            color: '#eab308', accentColor: '#eab308', hotspot: true, isCritical: true, 
-            glassClass: 'glass-yellow',
-            bgGradient: 'radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%)',
-            badgeBg: 'rgba(234,179,8,0.2)'
+    function getZoneColors(temp, status) {
+        // Use backend status (HOTSPOT/WARNING/NORMAL) as primary,
+        // fall back to local threshold comparison
+        const isHotspot  = status === 'HOTSPOT'  || temp >= critTemp;
+        const isWarning  = status === 'WARNING'  || temp >= warnTemp;
+
+        if (isHotspot) return { 
+            color: '#ef4444', accentColor: '#ef4444', hotspot: true, isCritical: true, 
+            glassClass: 'glass-red',
+            bgGradient: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
+            badgeBg: 'rgba(239,68,68,0.2)'
         };
-        if (temp >= warnTemp) return { 
+        if (isWarning) return { 
             color: '#f97316', accentColor: '#f97316', hotspot: true, isCritical: false,
             glassClass: 'glass-orange',
             bgGradient: 'radial-gradient(circle, rgba(249,115,22,0.12) 0%, transparent 70%)',
@@ -61,7 +66,7 @@ export default function SensorPanel({ globalSearchQuery = '' }) {
             .then(data => {
                 const styledZones = data.map(z => ({
                     ...z,
-                    ...getZoneColors(z.temp)
+                    ...getZoneColors(z.temp, z.status)
                 }));
                 setZones(styledZones);
             })
