@@ -32,6 +32,7 @@ const ProtectedRoute = ({ children, isAuthenticated, requiredRole, userRole }) =
 
 const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole }) => {
   const [refreshKey, setRefreshKey] = useState(0);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const handleRefresh = () => {
     setRefreshKey(prev => prev + 1);
@@ -83,20 +84,20 @@ const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole
 
         {/* Right column: TopBar + Page Content */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-          <TopBar onRefresh={handleRefresh} userRole={userRole} refreshKey={refreshKey} />
+          <TopBar onRefresh={handleRefresh} userRole={userRole} refreshKey={refreshKey} searchQuery={searchQuery} onSearchChange={setSearchQuery} />
           
           {/* Router Content Layout */}
           <div key={refreshKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
             <Routes>
               {/* Common Routes */}
-              <Route path="/" element={<Overview />} />
+              <Route path="/" element={<Overview globalSearchQuery={searchQuery} />} />
               <Route path="/overview" element={<Navigate to="/" replace />} />
-              <Route path="/heatmap" element={<HeatMapPage />} />
+              <Route path="/heatmap" element={<HeatMapPage globalSearchQuery={searchQuery} />} />
               <Route path="/predictions" element={<PredictionsPage />} />
               <Route path="/simulator" element={<SimulatorPage />} />
-              <Route path="/recommendations" element={<RecommendationsPage />} />
-              <Route path="/alerts" element={<AlertsPage />} />
-              <Route path="/activities" element={<ActivitiesPage userRole={userRole} />} />
+              <Route path="/recommendations" element={<RecommendationsPage globalSearchQuery={searchQuery} />} />
+              <Route path="/alerts" element={<AlertsPage globalSearchQuery={searchQuery} />} />
+              <Route path="/activities" element={<ActivitiesPage userRole={userRole} globalSearchQuery={searchQuery} />} />
               <Route path="/settings" element={<SettingsPage userRole={userRole} />} />
               
               {/* Role-specific Dashboard fallbacks */}

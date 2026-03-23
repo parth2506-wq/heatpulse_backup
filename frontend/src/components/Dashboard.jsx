@@ -10,7 +10,7 @@ import { useState } from 'react';
 import { getCitySummary, getSensorData, getAlerts, getRecommendations } from '../services/api';
 import exportPdfReport from '../utils/exportPdfReport';
 
-export default function Dashboard() {
+export default function Dashboard({ globalSearchQuery = '' }) {
     const [isExporting, setIsExporting] = useState(false);
     const [showToast, setShowToast] = useState(false);
 
@@ -72,13 +72,13 @@ export default function Dashboard() {
                 {/* Row 1: Heatmap 60% + Sensor Panel 40% */}
                 <div style={{ display: 'grid', gridTemplateColumns: '60fr 40fr', gap: '20px', minHeight: '320px' }}>
                     <HeatmapPanel />
-                    <SensorPanel />
+                    <SensorPanel globalSearchQuery={globalSearchQuery} />
                 </div>
 
                 {/* Row 2: Forecast 50% + Recommendations 50% */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                     <ForecastChart />
-                    <RecommendationsPanel />
+                    <RecommendationsPanel globalSearchQuery={globalSearchQuery} />
                 </div>
 
                 {/* Row 3: Full-width Climate Simulator */}
@@ -86,7 +86,7 @@ export default function Dashboard() {
             </div>
 
             {/* Fixed floating overlay */}
-            <AlertsPanel />
+            <AlertsPanel globalSearchQuery={globalSearchQuery} />
 
             {/* Toast Notification */}
             {showToast && (

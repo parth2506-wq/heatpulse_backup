@@ -12,15 +12,23 @@ const activityOptions = [
   'Sprinkler Irrigation in Gardens'
 ];
 
-export default function ActivitiesPage({ userRole }) {
+export default function ActivitiesPage({ userRole, globalSearchQuery = '' }) {
   const [activeTab, setActiveTab] = useState('participant'); 
   
   // Participant State
-  const [showHistory, setShowHistory] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [registrations, setRegistrations] = useState(() => {
       const saved = localStorage.getItem('heat-pulse-registrations');
-      return saved ? JSON.parse(saved) : [];
+      if (saved) {
+          const parsed = JSON.parse(saved);
+          return parsed.map((reg, index) => ({
+              ...reg,
+              fullName: reg.fullName || `John Doe ${index + 1}`,
+              email: reg.email || `user${index + 1}@example.com`,
+              mobile: reg.mobile || '+91 9876543210'
+          }));
+      }
+      return [];
   });
   
   const [showExplore, setShowExplore] = useState(false);
@@ -96,7 +104,15 @@ export default function ActivitiesPage({ userRole }) {
     const newId = Date.now();
     setRegisteredActivity({ ...regForm, id: newId });
     setRegistrations(prev => [...prev, {
-      id: newId, activity: regForm.activity, date: regForm.date, area: regForm.area, tokens: 0, status: 'Pending Verification'
+      id: newId, 
+      fullName: regForm.fullName,
+      email: regForm.email,
+      mobile: regForm.mobile,
+      activity: regForm.activity, 
+      date: regForm.date, 
+      area: regForm.area, 
+      tokens: 0, 
+      status: 'Pending Verification'
     }]);
   };
 
@@ -128,6 +144,8 @@ export default function ActivitiesPage({ userRole }) {
       area: orgForm.area,
       date: orgForm.date,
       organizerName: orgForm.name,
+      email: orgForm.email,
+      phone: orgForm.phone,
       description: orgForm.reason || 'Community led climate action event.',
     };
     setActivities(prev => [newActivity, ...prev]);
@@ -146,9 +164,36 @@ export default function ActivitiesPage({ userRole }) {
     return date.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
   };
 
+  const deleteParticipant = (id) => {
+    setRegistrations(prev => prev.filter(reg => reg.id !== id));
+  };
+
+  const deleteOrganizer = (id) => {
+    setActivities(prev => {
+      const orgToDelete = prev.find(act => act.id === id);
+      if (orgToDelete) {
+        setRegistrations(rPrev => rPrev.filter(reg => reg.activity !== orgToDelete.type));
+      }
+      return prev.filter(act => act.id !== id);
+    });
+  };
+
   if (userRole === 'admin') {
-      return <AdminActivitiesView activities={activities} registrations={registrations} />;
+      return <AdminActivitiesView 
+        activities={activities} 
+        registrations={registrations} 
+        onDeleteParticipant={deleteParticipant} 
+        onDeleteOrganizer={deleteOrganizer} 
+        globalSearchQuery={globalSearchQuery}
+      />;
   }
+
+  const filteredActivities = activities.filter(act => 
+    act.name.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+    act.type.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+    act.area.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+    act.organizerName.toLowerCase().includes(globalSearchQuery.toLowerCase())
+  );
 
   return (
     <div style={{ flex: 1, overflowY: 'auto', padding: '32px', position: 'relative' }}>
@@ -199,13 +244,15 @@ export default function ActivitiesPage({ userRole }) {
               
               <div style={{ display: 'flex', gap: '16px' }}>
                 <div style={{ position: 'relative' }}>
-                  <button onClick={() => { setShowHistory(!showHistory); setShowNotifications(false); }} className="glass-3 sidebar-link-hover" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '12px', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }}>
-                    <History size={18} color="#00C9B1"/><span>History</span>
+                  <button onClick={() => setIsUserMenuOpen(!isUserMenuOpen)} className="glass-3 sidebar-link-hover" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '12px', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }}>
+                    <User size={18} color="#00C9B1"/><span>My Hub</span> <ChevronDown size={14} style={{ transform: isUserMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s'}}/>
                   </button>
-                  {showHistory && (
-                    <div className="glass-2" style={{ position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '320px', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', zIndex: 50 }}>
-                      <h3 style={{ fontSize: '15px', color: '#f8fafc', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>Previous Activities</h3>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto' }}>
+                  {isUserMenuOpen && (
+                    <div className="glass-2" style={{ position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '320px', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', zIndex: 50, maxHeight: '600px', overflowY: 'auto' }}>
+                      <h3 style={{ fontSize: '15px', color: '#f8fafc', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <History size={14} color="#00C9B1" /> Previous Activities
+                      </h3>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '250px', overflowY: 'auto' }}>
                         {registrations.length === 0 ? <div style={{color: '#94a3b8', fontSize: '13px'}}>No history found.</div> : 
                         registrations.map(reg => (
                           <div key={reg.id} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '8px' }}>
@@ -218,17 +265,10 @@ export default function ActivitiesPage({ userRole }) {
                           </div>
                         ))}
                       </div>
-                    </div>
-                  )}
-                </div>
 
-                <div style={{ position: 'relative' }}>
-                  <button onClick={() => { setShowNotifications(!showNotifications); setShowHistory(false); }} className="glass-3 sidebar-link-hover" style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 16px', borderRadius: '12px', color: '#f8fafc', border: '1px solid rgba(255,255,255,0.1)', cursor: 'pointer' }}>
-                    <Bell size={18} color="#eab308"/><span>Notifications</span>
-                  </button>
-                  {showNotifications && (
-                    <div className="glass-2" style={{ position: 'absolute', top: '100%', right: 0, marginTop: '8px', width: '320px', padding: '16px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', zIndex: 50 }}>
-                      <h3 style={{ fontSize: '15px', color: '#f8fafc', marginBottom: '12px', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px' }}>Alerts</h3>
+                      <h3 style={{ fontSize: '15px', color: '#f8fafc', margin: '24px 0 12px 0', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <Bell size={14} color="#eab308" /> Alerts & Notifications
+                      </h3>
                       <div style={{ color: '#94a3b8', fontSize: '13px' }}>Currently caught up!</div>
                     </div>
                   )}
@@ -257,7 +297,12 @@ export default function ActivitiesPage({ userRole }) {
             {/* Explore Cards Section */}
             {showExplore && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '20px', animation: 'fadeIn 0.3s ease' }}>
-                  {activities.map(act => (
+                  {filteredActivities.length === 0 ? (
+                    <div style={{ gridColumn: '1 / -1', textAlign: 'center', padding: '40px', color: '#94a3b8' }}>
+                      No activities match your search.
+                    </div>
+                  ) : (
+                    filteredActivities.map(act => (
                       <div key={act.id} className="glass-2 shimmer-card" style={{ padding: '24px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                           <div>
                               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
@@ -280,7 +325,8 @@ export default function ActivitiesPage({ userRole }) {
                               Participate Now
                           </button>
                       </div>
-                  ))}
+                    ))
+                  )}
               </div>
             )}
 

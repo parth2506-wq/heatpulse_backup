@@ -26,8 +26,7 @@ const Sparkline = ({ color }) => {
     );
 };
 
-export default function SensorPanel() {
-    const [filter, setFilter] = useState('');
+export default function SensorPanel({ globalSearchQuery = '' }) {
     const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -73,7 +72,7 @@ export default function SensorPanel() {
             .finally(() => setLoading(false));
     }, []);
 
-    const filtered = zones.filter(z => (z.name || `Zone ${z.id}`).toLowerCase().includes(filter.toLowerCase()));
+    const filtered = zones.filter(z => (z.name || `Zone ${z.id}`).toLowerCase().includes(globalSearchQuery.toLowerCase()));
 
     return (
         <>
@@ -90,16 +89,6 @@ export default function SensorPanel() {
                             <ChevronDown size={12} />
                         </div>
                     </div>
-                    {/* Filter */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 12px', borderRadius: '9px' }} className="glass-3">
-                        <Search size={13} style={{ color: '#64748b' }} />
-                        <input
-                            value={filter}
-                            onChange={e => setFilter(e.target.value)}
-                            placeholder="Filter zones..."
-                            style={{ background: 'transparent', border: 'none', outline: 'none', fontSize: '12px', color: '#f8fafc', width: '100%' }}
-                        />
-                    </div>
                 </div>
 
                 {/* Zone list */}
@@ -115,7 +104,7 @@ export default function SensorPanel() {
                         </div>
                     ) : filtered.length === 0 ? (
                         <div style={{ padding: '20px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
-                            No zones match "{filter}"
+                            No zones match "{globalSearchQuery}"
                         </div>
                     ) : (
                         filtered.map(sensor => (

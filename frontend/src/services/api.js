@@ -23,3 +23,4 @@ export const getSensorData      = () => fetchAPI(`${BASE_URL}/api/sensor-data${g
 export const getPredictions     = () => fetchAPI(`${BASE_URL}/api/predictions${getSettings()}`);
 export const getRecommendations = () => fetchAPI(`${BASE_URL}/api/recommendations${getSettings()}`);
 export const getAlerts          = () => fetchAPI(`${BASE_URL}/api/alerts${getSettings()}`);
+export const getZoneDetails     = (zone) => fetchAPI(`${BASE_URL}/api/zone-details?zone_name=${encodeURIComponent(zone)}`);

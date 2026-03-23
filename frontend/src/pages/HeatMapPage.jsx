@@ -3,7 +3,7 @@ import HeatmapPanel from '../components/HeatmapPanel';
 import LiveMapPanel from '../components/LiveMapPanel';
 import { Map, Grid3X3 } from 'lucide-react';
 
-export default function HeatMapPage() {
+export default function HeatMapPage({ globalSearchQuery = '' }) {
     const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'map'
 
     return (
@@ -44,7 +44,7 @@ export default function HeatMapPage() {
             </div>
 
             <div style={{ flex: 1, minHeight: '600px', display: 'flex', flexDirection: 'column' }}>
-                {viewMode === 'grid' ? <HeatmapPanel /> : <LiveMapPanel />}
+                {viewMode === 'grid' ? <HeatmapPanel globalSearchQuery={globalSearchQuery} /> : <LiveMapPanel globalSearchQuery={globalSearchQuery} />}
             </div>
         </div>
     );

@@ -13,7 +13,7 @@ const routeNames = {
     '/settings': 'Settings',
 };
 
-export default function TopBar({ onRefresh, userRole, refreshKey }) {
+export default function TopBar({ onRefresh, userRole, refreshKey, searchQuery, onSearchChange }) {
     const [time, setTime] = useState('');
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [adminMenuOpen, setAdminMenuOpen] = useState(false);
@@ -85,7 +85,9 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
             }}>
                 <Search size={14} style={{ color: '#64748b', flexShrink: 0 }} />
                 <input
-                    placeholder="Search zones..."
+                    placeholder="Search zones, activities, alerts..."
+                    value={searchQuery}
+                    onChange={e => onSearchChange && onSearchChange(e.target.value)}
                     style={{
                         background: 'transparent', border: 'none', outline: 'none',
                         fontSize: '13px', color: '#f8fafc', width: '100%',

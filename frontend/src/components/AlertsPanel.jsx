@@ -2,7 +2,7 @@ import { Bell, X, ArrowRight } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getAlerts } from '../services/api';
 
-export default function AlertsPanel() {
+export default function AlertsPanel({ globalSearchQuery = '' }) {
     const [visible, setVisible] = useState(true);
     const [dismissed, setDismissed] = useState([]);
     const [alerts, setAlerts] = useState([]);
@@ -21,7 +21,14 @@ export default function AlertsPanel() {
 
     if (!visible) return null;
 
-    const active = alerts.filter(a => !dismissed.includes(a.id));
+    const active = alerts.filter(a => 
+        !dismissed.includes(a.id) && (
+            !globalSearchQuery || 
+            a.zone.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+            a.severity.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+            a.details.toLowerCase().includes(globalSearchQuery.toLowerCase())
+        )
+    );
 
     let headerColor = '#00C9B1'; 
     let headerPulseClass = 'animate-glow-teal';

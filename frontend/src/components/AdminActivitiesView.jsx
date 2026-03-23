@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Users, Leaf, Calendar, MapPin, Award, CheckCircle, Search } from 'lucide-react';
+import { Users, Leaf, Calendar, MapPin, Award, CheckCircle, Search, Trash2 } from 'lucide-react';
 
-export default function AdminActivitiesView({ activities, registrations }) {
+export default function AdminActivitiesView({ activities, registrations, onDeleteParticipant, onDeleteOrganizer, globalSearchQuery = '' }) {
     const [activeTab, setActiveTab] = useState('participant');
-    const [searchQuery, setSearchQuery] = useState('');
+    const searchQuery = globalSearchQuery;
 
     const getFormattedDate = (dateStr) => {
         if (!dateStr) return '';
@@ -58,22 +58,7 @@ export default function AdminActivitiesView({ activities, registrations }) {
                     </div>
                     
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                        <div style={{
-                            display: 'flex', alignItems: 'center', gap: '8px',
-                            padding: '8px 14px', borderRadius: '10px', width: '240px',
-                            background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)',
-                        }}>
-                            <Search size={14} style={{ color: '#64748b', flexShrink: 0 }} />
-                            <input
-                                placeholder={`Search ${activeTab === 'participant' ? 'participants' : 'organizers'}...`}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                style={{
-                                    background: 'transparent', border: 'none', outline: 'none',
-                                    fontSize: '13px', color: '#f8fafc', width: '100%',
-                                }}
-                            />
-                        </div>
+                        {/* Search is now handled globally via the TopBar */}
                     </div>
                 </div>
 
@@ -111,11 +96,13 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                 <tr>
                                     {activeTab === 'participant' ? (
                                         <>
-                                            <th style={thStyle}>Name & Contact</th>
+                                            <th style={thStyle}>Participant Name</th>
+                                            <th style={thStyle}>Contact Info</th>
                                             <th style={thStyle}>Activity</th>
                                             <th style={thStyle}>Area & Date</th>
                                             <th style={thStyle}>Verification</th>
                                             <th style={thStyle}>Tokens</th>
+                                            <th style={{...thStyle, textAlign: 'right', width: '60px'}}>Actions</th>
                                         </>
                                     ) : (
                                         <>
@@ -123,6 +110,7 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                             <th style={thStyle}>Activity Type</th>
                                             <th style={thStyle}>Area & Date</th>
                                             <th style={thStyle}>Reason & Info</th>
+                                            <th style={{...thStyle, textAlign: 'right', width: '60px'}}>Actions</th>
                                         </>
                                     )}
                                 </tr>
@@ -130,14 +118,16 @@ export default function AdminActivitiesView({ activities, registrations }) {
                             <tbody>
                                 {activeTab === 'participant' ? (
                                     filteredRegistrations.length === 0 ? (
-                                        <tr><td colSpan="5" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No participant data found.</td></tr>
+                                        <tr><td colSpan="7" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No participant data found.</td></tr>
                                     ) : (
                                         filteredRegistrations.map((reg) => (
                                             <tr key={reg.id} className="sidebar-link-hover" style={{ transition: 'background 0.2s' }}>
                                                 <td style={tdStyle}>
-                                                    <div style={{ fontWeight: 500, color: '#f8fafc', marginBottom: '4px' }}>{reg.fullName || 'Unknown'}</div>
-                                                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>{reg.email}</div>
-                                                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>{reg.mobile}</div>
+                                                    <div style={{ fontWeight: 500, color: '#f8fafc' }}>{reg.fullName || 'Unknown'}</div>
+                                                </td>
+                                                <td style={tdStyle}>
+                                                    <div style={{ fontSize: '12px', color: '#cbd5e1', marginBottom: '4px' }}>{reg.email || 'N/A'}</div>
+                                                    <div style={{ fontSize: '11px', color: '#94a3b8' }}>{reg.mobile || 'N/A'}</div>
                                                 </td>
                                                 <td style={tdStyle}>
                                                     <div style={{ display: 'inline-flex', padding: '4px 10px', background: 'rgba(204,102,255,0.1)', color: '#CC66FF', borderRadius: '999px', fontSize: '11px', fontWeight: 600 }}>
@@ -163,12 +153,17 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                                 <td style={tdStyle}>
                                                     <span style={{ color: '#00C9B1', fontWeight: 700 }}>{reg.tokens || 0}</span>
                                                 </td>
+                                                <td style={{...tdStyle, textAlign: 'right'}}>
+                                                    <button onClick={() => onDeleteParticipant && onDeleteParticipant(reg.id)} style={{ background: 'rgba(239,68,68,0.1)', border: 'none', color: '#ef4444', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <Trash2 size={14}/>
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))
                                     )
                                 ) : (
                                     filteredActivities.length === 0 ? (
-                                        <tr><td colSpan="4" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No organizer data found.</td></tr>
+                                        <tr><td colSpan="5" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No organizer data found.</td></tr>
                                     ) : (
                                         filteredActivities.map((act) => (
                                             <tr key={act.id} className="sidebar-link-hover" style={{ transition: 'background 0.2s' }}>
@@ -190,6 +185,11 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                                     <div style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', color: '#cbd5e1', fontSize: '12px' }}>
                                                         {act.description || 'N/A'}
                                                     </div>
+                                                </td>
+                                                <td style={{...tdStyle, textAlign: 'right'}}>
+                                                    <button onClick={() => onDeleteOrganizer && onDeleteOrganizer(act.id)} style={{ background: 'rgba(239,68,68,0.1)', border: 'none', color: '#ef4444', padding: '6px', borderRadius: '6px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                        <Trash2 size={14}/>
+                                                    </button>
                                                 </td>
                                             </tr>
                                         ))

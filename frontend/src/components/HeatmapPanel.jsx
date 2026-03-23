@@ -180,7 +180,7 @@ function buildZoneLabels(zoneTempMap) {
 }
 
 
-export default function HeatmapPanel() {
+export default function HeatmapPanel({ globalSearchQuery = '' }) {
     const [tooltip,    setTooltip]    = useState(null);
     const [timeIndex,  setTimeIndex]  = useState(new Date().getHours());
     const [zoneTempMap, setZoneTempMap] = useState({});
@@ -222,7 +222,11 @@ export default function HeatmapPanel() {
 
     // Build the grid (only recomputes when temp data or time changes)
     const cells      = buildGrid(zoneTempMap, timeIndex);
-    const zoneLabels = buildZoneLabels(zoneTempMap);
+    const allZoneLabels = buildZoneLabels(zoneTempMap);
+    const zoneLabels = allZoneLabels.filter(label => 
+        label.name.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+        label.id.toLowerCase().includes(globalSearchQuery.toLowerCase())
+    );
 
     return (
         <div className="glass-2 shimmer-card" style={{
@@ -329,6 +333,11 @@ export default function HeatmapPanel() {
                 }}>
                     {cells.map(({ row, col, temp, color, glow, zone, risk }) => {
                         const id = `cell-${row}-${col}`;
+                        const isMatch = !globalSearchQuery || (zone && (
+                            ZONE_LABELS_META[zone]?.name.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+                            zone.toLowerCase().includes(globalSearchQuery.toLowerCase())
+                        ));
+
                         return (
                             <div
                                 key={id}
@@ -336,9 +345,10 @@ export default function HeatmapPanel() {
                                     borderRadius:  '3px',
                                     background:    color,
                                     cursor:        'crosshair',
-                                    transition:    'background 0.8s ease, box-shadow 0.8s ease',
+                                    transition:    'background 0.8s ease, box-shadow 0.8s ease, opacity 0.5s ease',
                                     boxShadow:     glow ? `0 0 6px ${glow}` : 'none',
                                     aspectRatio:   '1',
+                                    opacity:       isMatch ? 1 : 0.15,
                                 }}
                                 onMouseEnter={e => {
                                     e.currentTarget.style.filter    = 'brightness(1.4)';

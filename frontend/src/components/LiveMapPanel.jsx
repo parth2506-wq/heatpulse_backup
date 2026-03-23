@@ -1,7 +1,7 @@
 import 'leaflet/dist/leaflet.css';
 import {
     MapContainer, TileLayer, CircleMarker,
-    Popup, ZoomControl, useMap,
+    Popup, ZoomControl, useMap, useMapEvents
 } from 'react-leaflet';
 import { useState, useEffect, useRef } from 'react';
 import { getSensorData } from '../services/api';
@@ -27,18 +27,24 @@ function zoneColor(risk) {
     return '#00C9B1';                   // teal — cool
 }
 
-// Radius scales with severity so hotspots dominate the map visually
-function zoneRadius(risk) {
-    if (risk >= 70) return 26;
-    if (risk >= 50) return 20;
-    if (risk >= 30) return 15;
-    return 12;
+// Radius scales with severity and zoom level
+function zoneRadius(risk, zoom) {
+    let base = 12;
+    if (risk >= 70) base = 26;
+    else if (risk >= 50) base = 20;
+    else if (risk >= 30) base = 15;
+    
+    // Zoom 13 is reference. We want circles to grow as we zoom in.
+    // Scale factor increases radius by ~60% per zoom level
+    const scale = Math.pow(1.6, zoom - 13);
+    return Math.min(base * scale, 400); // Cap at 400px to avoid total screen takeover
 }
 
 // Pulse ring shown behind critical zones
-function PulseMarker({ zone }) {
+function PulseMarker({ zone, zoom }) {
     if (zone.risk < 70) return null;
     const color = zoneColor(zone.risk);
+    const radius = zoneRadius(zone.risk, zoom) * 1.4;
     return (
         <CircleMarker
             center={[zone.lat, zone.lng]}
@@ -49,7 +55,7 @@ function PulseMarker({ zone }) {
                 weight:      1.5,
                 dashArray:   '4 3',
             }}
-            radius={36}
+            radius={radius}
         />
     );
 }
@@ -72,11 +78,22 @@ function FitBounds({ zones }) {
     return null;
 }
 
-export default function LiveMapPanel() {
+// Track zoom events
+function ZoomHandler({ onZoomChange }) {
+    const map = useMapEvents({
+        zoomend: () => {
+            onZoomChange(map.getZoom());
+        },
+    });
+    return null;
+}
+
+export default function LiveMapPanel({ globalSearchQuery = '' }) {
     const [zones,   setZones]   = useState([]);
     const [loading, setLoading] = useState(true);
     const [error,   setError]   = useState(false);
     const [lastUpd, setLastUpd] = useState(null);
+    const [zoom,    setZoom]    = useState(13);
 
     const load = () => {
         setLoading(true);
@@ -109,6 +126,13 @@ export default function LiveMapPanel() {
         const id = setInterval(load, 60_000);
         return () => clearInterval(id);
     }, []);
+
+    const filteredZones = zones.filter(zone => {
+        const query = globalSearchQuery.toLowerCase();
+        return (zone.name || '').toLowerCase().includes(query) ||
+               (zone.id || '').toLowerCase().includes(query) ||
+               (zone.status || '').toLowerCase().includes(query);
+    });
 
     return (
         <div style={{
@@ -245,15 +269,18 @@ export default function LiveMapPanel() {
                 />
 
                 {/* Auto-fit on first data load */}
-                <FitBounds zones={zones} />
+                <FitBounds zones={filteredZones} />
+                
+                {/* Track zoom level updates */}
+                <ZoomHandler onZoomChange={setZoom} />
 
-                {zones.map(zone => {
+                {filteredZones.map(zone => {
                     const color  = zoneColor(zone.risk);
-                    const radius = zoneRadius(zone.risk);
+                    const radius = zoneRadius(zone.risk, zoom);
                     return (
                         <g key={zone.id}>
                             {/* Outer pulse ring for critical zones */}
-                            <PulseMarker zone={zone} />
+                            <PulseMarker zone={zone} zoom={zoom} />
 
                             {/* Main marker */}
                             <CircleMarker

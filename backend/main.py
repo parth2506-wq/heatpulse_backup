@@ -526,6 +526,56 @@ def heatmap_data(db: Session = Depends(get_db)):
 
 
 # ══════════════════════════════════════════════════════════════════
+#  /api/zone-details
+# ══════════════════════════════════════════════════════════════════
+@router.get("/zone-details")
+def zone_details(zone_name: str, db: Session = Depends(get_db)):
+    full_name = None
+    for k in AMRAVATI_ZONES:
+        if k == zone_name or short_name(k) == zone_name or ZONE_ID_MAP.get(k) == zone_name:
+            full_name = k
+            break
+            
+    if not full_name:
+        return {"error": "Zone not found"}
+        
+    latest = (
+        db.query(SensorReading)
+        .filter(SensorReading.zone_name == full_name)
+        .order_by(SensorReading.recorded_at.desc())
+        .first()
+    )
+    if not latest:
+        return {"error": "No data"}
+        
+    now = datetime.now()
+    zone_enc = 0
+    if encoder is not None:
+        try:
+            zone_enc = int(encoder.transform([full_name])[0])
+        except Exception:
+            zone_enc = 0
+            
+    return {
+        "temperature":         float(latest.temperature),
+        "humidity":            float(latest.humidity or 35),
+        "light":               float(latest.light or 500),
+        "surface_temp":        float(latest.surface_temp or 45),
+        "ndvi":                float(NDVI_MAP.get(full_name, 0.10)),
+        "lst_celsius":         float(LST_MAP.get(full_name, 38.0)),
+        "wind_speed":          3.0,
+        "cloud_cover":         20.0,
+        "building_coverage":   float(MORPH_DF.loc[full_name, "building_coverage"]) if full_name in MORPH_DF.index else 0.45,
+        "impervious_fraction": float(MORPH_DF.loc[full_name, "impervious_fraction"]) if full_name in MORPH_DF.index else 0.60,
+        "green_fraction":      float(MORPH_DF.loc[full_name, "green_fraction"]) if full_name in MORPH_DF.index else 0.08,
+        "hour_of_day":         now.hour,
+        "day_of_week":         now.weekday(),
+        "day_of_year":         now.timetuple().tm_yday,
+        "month":               now.month,
+        "zone_encoded":        zone_enc,
+    }
+
+# ══════════════════════════════════════════════════════════════════
 #  /api/alerts
 #  Consumed by: AlertsPanel.jsx, AlertsPage.jsx
 #  Required shape: plain array of objects
@@ -596,13 +646,11 @@ def predictions(db: Session = Depends(get_db)):
 
     labels = ["Now", "+1h", "+2h", "+3h", "+4h", "+5h"]
 
-    # Series colours hardcoded to match the design
-    SERIES_CONFIG = [
-        # (full_zone_name,  display_name, colour)
-        ("Zone C — Jaistambh",  "Zone C - Jaistambh",   "#ef4444"),   # hotspot — red
-        ("Zone A — Rajapeth",   "Zone A - Rajapeth",   "#00C9B1"),   # coolest — teal
-        (None,                  "City Avg", "#94a3b8"),   # avg — gray dashed
-    ]
+    COLORS = ["#ef4444", "#00C9B1", "#f97316", "#eab308", "#3b82f6", "#a855f7", "#ec4899", "#14b8a6"]
+    SERIES_CONFIG = []
+    for i, full_name in enumerate(AMRAVATI_ZONES.keys()):
+        SERIES_CONFIG.append((full_name, short_name(full_name), COLORS[i % len(COLORS)]))
+    SERIES_CONFIG.append((None, "City Avg", "#94a3b8"))
 
     city_avg = get_city_avg(db)
     series   = []
@@ -721,14 +769,8 @@ def _build_city_avg_series(
 # ══════════════════════════════════════════════════════════════════
 @router.get("/recommendations")
 def recommendations(db: Session = Depends(get_db)):
-
     city_avg = get_city_avg(db)
-    recs     = []
-    _id      = 0
-
-    # ── Check each zone for rule triggers ─────────────────────────
-    # Collect the worst offenders
-    hotspot_zones = []
+    result = []
     for full_name in AMRAVATI_ZONES:
         latest = (
             db.query(SensorReading)
@@ -736,146 +778,42 @@ def recommendations(db: Session = Depends(get_db)):
             .order_by(SensorReading.recorded_at.desc())
             .first()
         )
-        if latest and latest.is_hotspot:
-            hotspot_zones.append((latest, full_name))
-
-    hotspot_zones.sort(
-        key=lambda x: x[0].temperature, reverse=True
-    )
-
-    # ── CRITICAL: Cool Roofs (surface_temp > 45 °C) ───────────────
-    for reading, fname in hotspot_zones:
-        if reading.surface_temp and reading.surface_temp > 45:
-            _id += 1
-            recs.append({
-                "id":       _id,
-                "title":    "Cool Roofs Initiative",
-                "desc":     (
-                    f"High albedo coating needed — surface "
-                    f"{reading.surface_temp:.0f}°C in {short_name(fname)}"
-                ),
-                "priority": "CRITICAL",
-                "badgeBg":  "rgba(239,68,68,0.2)",
-                "color":    "#ef4444",
-                "icon":     "Sun",
-            })
-            break   # one CRITICAL rec is enough
-
-    # ── HIGH: Tree Planting (any confirmed hotspot) ───────────────
-    if hotspot_zones:
-        _id += 1
-        recs.append({
-            "id":       _id,
-            "title":    "Plant 500 Trees",
-            "desc":     (
-                "Focus on main arteries and parks in "
-                + ", ".join(short_name(f) for _, f in hotspot_zones[:2])
-            ),
-            "priority": "HIGH",
-            "badgeBg":  "rgba(249,115,22,0.18)",
-            "color":    "#f97316",
-            "icon":     "TreeDeciduous",
-        })
-
-    # ── MEDIUM: Shade Infrastructure (light > 700 lux) ────────────
-    high_lux = (
-        db.query(SensorReading)
-        .filter(SensorReading.light > 700)
-        .order_by(SensorReading.recorded_at.desc())
-        .first()
-    )
-    if high_lux:
-        _id += 1
-        recs.append({
-            "id":       _id,
-            "title":    "Shade Infrastructure",
-            "desc":     (
-                f"Install canopies over high-exposure areas — "
-                f"{high_lux.light:.0f} lux in "
-                f"{short_name(high_lux.zone_name)}"
-            ),
-            "priority": "MEDIUM",
-            "badgeBg":  "rgba(245,158,11,0.15)",
-            "color":    "#f59e0b",
-            "icon":     "Umbrella",
-        })
-
-    # ── LOW: Green Roof Subsidies (low NDVI zones) ─────────────────
-    low_ndvi_zone = None
-    for full_name in AMRAVATI_ZONES:
+        if not latest:
+            continue
+            
+        temp = latest.temperature
+        delta = temp - city_avg
+        
+        if delta > HOTSPOT_THRESHOLD:
+            heat_level = "High"
+        elif delta > 1.0:
+            heat_level = "Medium"
+        else:
+            heat_level = "Low"
+            
+        actions = []
+        if latest.surface_temp and latest.surface_temp > 45:
+            actions.append({"text": "Apply high albedo cool roof coatings"})
+        if heat_level in ["High", "Medium"]:
+            actions.append({"text": "Plant trees along main arteries and parks"})
+        if latest.light and latest.light > 700:
+            actions.append({"text": "Install shade canopies over pedestrian areas"})
+        
         ndvi = NDVI_MAP.get(full_name, 0.15)
         if ndvi < 0.10:
-            low_ndvi_zone = full_name
-            break
-
-    if low_ndvi_zone:
-        _id += 1
-        recs.append({
-            "id":       _id,
-            "title":    "Green Roof Subsidies",
-            "desc":     (
-                f"For commercial buildings > 10k sqft in "
-                f"{short_name(low_ndvi_zone)} — NDVI critically low"
-            ),
-            "priority": "LOW",
-            "badgeBg":  "rgba(0,201,177,0.15)",
-            "color":    "#00C9B1",
-            "icon":     "Droplets",
+            actions.append({"text": "Provide green roof subsidies for commercial buildings"})
+            
+        if not actions:
+            actions.append({"text": "Maintain current green coverage and monitor temperatures"})
+            
+        result.append({
+            "id": ZONE_ID_MAP.get(full_name, "?"),
+            "zone": short_name(full_name),
+            "heatLevel": heat_level,
+            "actions": actions
         })
-
-    # ── Fallback: always return at least 4 recommendations ────────
-    if len(recs) < 4:
-        defaults = [
-            {
-                "id":       100,
-                "title":    "Cool Roofs Initiative",
-                "desc":     "High albedo coating for 120 buildings.",
-                "priority": "CRITICAL",
-                "badgeBg":  "rgba(239,68,68,0.2)",
-                "color":    "#ef4444",
-                "icon":     "Sun",
-            },
-            {
-                "id":       101,
-                "title":    "Plant 500 Trees",
-                "desc":     "Focus on main arteries and parks.",
-                "priority": "HIGH",
-                "badgeBg":  "rgba(249,115,22,0.18)",
-                "color":    "#f97316",
-                "icon":     "TreeDeciduous",
-            },
-            {
-                "id":       102,
-                "title":    "Shade Infrastructure",
-                "desc":     "Install canopies over 5 bus stops.",
-                "priority": "MEDIUM",
-                "badgeBg":  "rgba(245,158,11,0.15)",
-                "color":    "#f59e0b",
-                "icon":     "Umbrella",
-            },
-            {
-                "id":       103,
-                "title":    "Green Roof Subsidies",
-                "desc":     "For commercial buildings > 10k sqft.",
-                "priority": "LOW",
-                "badgeBg":  "rgba(0,201,177,0.15)",
-                "color":    "#00C9B1",
-                "icon":     "Droplets",
-            },
-        ]
-        # Add whichever defaults are not already covered by priority
-        existing_priorities = {r["priority"] for r in recs}
-        for d in defaults:
-            if d["priority"] not in existing_priorities:
-                recs.append(d)
-                existing_priorities.add(d["priority"])
-            if len(recs) >= 4:
-                break
-
-    # Sort: CRITICAL → HIGH → MEDIUM → LOW
-    _order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
-    recs.sort(key=lambda x: _order.get(x["priority"], 9))
-    return recs
+        
+    return result
 
 
 # ══════════════════════════════════════════════════════════════════
