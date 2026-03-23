@@ -6,6 +6,14 @@ import {
 import { useState, useEffect, useRef } from 'react';
 import { getSensorData } from '../services/api';
 
+// Risk-to-color mapping for thermal overlay
+function zoneColor(risk) {
+    if (risk >= 70) return '#ef4444';
+    if (risk >= 50) return '#f97316';
+    if (risk >= 30) return '#f59e0b';
+    return '#00C9B1';
+}
+
 // ── Dual-City Map Configurations ────────────────────────────────────
 const CITY_MAP_CONFIGS = {
     amravati: {

@@ -371,7 +371,7 @@ export default function HeatmapPanel({ globalSearchQuery = '' }) {
 
                         const id = `cell-${row}-${col}`;
                         const isMatch = !globalSearchQuery || (zone && (
-                            ZONE_LABELS_META[zone]?.name.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+                            config.meta[zone]?.name.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
                             zone.toLowerCase().includes(globalSearchQuery.toLowerCase())
                         ));
 

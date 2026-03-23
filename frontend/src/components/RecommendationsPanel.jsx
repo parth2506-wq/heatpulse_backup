@@ -1,12 +1,6 @@
-import { Lightbulb, MapPin, Sun, Leaf, Droplets, Umbrella, Trees, Waves } from 'lucide-react';
+import { Lightbulb, Sun, Leaf, Droplets, Umbrella, Trees, Waves } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getRecommendations } from '../services/api';
-
-const HEAT_STYLE = {
-    High: { color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
-    Medium: { color: '#eab308', bg: 'rgba(234,179,8,0.15)' },
-    Low: { color: '#22c55e', bg: 'rgba(34,197,94,0.15)' },
-};
 
 // Map icon string names from JSON to actual Lucide components
 const ICON_MAP = {
@@ -19,12 +13,12 @@ const ICON_MAP = {
     Waves,
 };
 
-// Map priority level to color/style
+// Map priority level to style
 const PRIORITY_STYLE = {
-    CRITICAL: { badgeColor: '#ef4444', iconClass: 'glass-red', accent: '#ef4444' },
-    HIGH:     { badgeColor: '#f97316', iconClass: 'glass-orange', accent: '#f97316' },
-    MEDIUM:   { badgeColor: '#f59e0b', iconClass: 'glass-amber', accent: '#f59e0b' },
-    LOW:      { badgeColor: '#00C9B1', iconClass: 'glass-teal', accent: '#00C9B1' },
+    CRITICAL: { badgeColor: '#ef4444', accent: '#ef4444' },
+    HIGH:     { badgeColor: '#f97316', accent: '#f97316' },
+    MEDIUM:   { badgeColor: '#f59e0b', accent: '#f59e0b' },
+    LOW:      { badgeColor: '#00C9B1', accent: '#00C9B1' },
 };
 
 export default function RecommendationsPanel({ globalSearchQuery = '' }) {
@@ -42,9 +36,10 @@ export default function RecommendationsPanel({ globalSearchQuery = '' }) {
             .finally(() => setLoading(false));
     }, []);
 
-    const filteredRecs = recs.filter(rec => 
-        rec.zone.toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
-        rec.actions.some(act => act.text.toLowerCase().includes(globalSearchQuery.toLowerCase()))
+    const filteredRecs = recs.filter(rec =>
+        !globalSearchQuery ||
+        (rec.title || '').toLowerCase().includes(globalSearchQuery.toLowerCase()) ||
+        (rec.desc  || '').toLowerCase().includes(globalSearchQuery.toLowerCase())
     );
 
     return (
@@ -74,42 +69,46 @@ export default function RecommendationsPanel({ globalSearchQuery = '' }) {
                     </div>
                 ) : (
                     filteredRecs.map((rec) => {
-                        const style = HEAT_STYLE[rec.heatLevel] || HEAT_STYLE.Low;
+                        const pStyle = PRIORITY_STYLE[rec.priority] || PRIORITY_STYLE.LOW;
+                        const IconComp = ICON_MAP[rec.icon] || Lightbulb;
+                        const accentColor = rec.color || pStyle.accent;
                         return (
                             <div
                                 key={rec.id}
-                                className="glass-3 context-card"
+                                className="glass-3 card-hover"
                                 style={{
                                     borderRadius: '12px',
                                     padding: '16px',
-                                    borderLeft: `4px solid ${style.color}`,
+                                    borderLeft: `4px solid ${accentColor}`,
                                     display: 'flex',
-                                    flexDirection: 'column',
-                                    gap: '12px',
+                                    gap: '14px',
+                                    alignItems: 'flex-start',
                                 }}
                             >
-                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                        <MapPin size={16} color={style.color} />
-                                        <span style={{ fontSize: '15px', fontWeight: 600, color: '#f8fafc' }}>{rec.zone}</span>
-                                    </div>
-                                    <span style={{
-                                        fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px',
-                                        color: style.color, background: style.bg,
-                                        border: `1px solid ${style.color}40`,
-                                    }}>{rec.heatLevel} Heat</span>
+                                {/* Icon */}
+                                <div style={{
+                                    width: '36px', height: '36px', borderRadius: '10px',
+                                    background: rec.badgeBg || `${accentColor}20`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    flexShrink: 0,
+                                }}>
+                                    <IconComp size={18} style={{ color: accentColor }} />
                                 </div>
 
-                                <ul style={{ 
-                                    margin: 0, paddingLeft: '24px', color: '#cbd5e1', fontSize: '13px', 
-                                    display: 'flex', flexDirection: 'column', gap: '8px', lineHeight: 1.4 
-                                }}>
-                                    {rec.actions.map((act, idx) => (
-                                        <li key={idx}>
-                                            <span style={{ color: '#f8fafc' }}>{act.text}</span>
-                                        </li>
-                                    ))}
-                                </ul>
+                                {/* Text content */}
+                                <div style={{ flex: 1, minWidth: 0 }}>
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                        <span style={{ fontSize: '14px', fontWeight: 600, color: '#f8fafc' }}>{rec.title}</span>
+                                        <span style={{
+                                            fontSize: '10px', fontWeight: 700, padding: '2px 8px', borderRadius: '9999px',
+                                            color: accentColor, background: rec.badgeBg || `${accentColor}20`,
+                                            border: `1px solid ${accentColor}40`,
+                                        }}>{rec.priority}</span>
+                                    </div>
+                                    <div style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.5 }}>
+                                        {rec.desc}
+                                    </div>
+                                </div>
                             </div>
                         );
                     })
@@ -118,8 +117,9 @@ export default function RecommendationsPanel({ globalSearchQuery = '' }) {
 
             {/* Footer */}
             <div style={{ fontSize: '11px', color: '#475569', textAlign: 'center' }}>
-                {loading ? 'Loading…' : `Showing actions for ${recs.length} zones`}
+                {loading ? 'Loading…' : `${recs.length} recommendation${recs.length !== 1 ? 's' : ''} generated`}
             </div>
         </div>
     );
 }
+
