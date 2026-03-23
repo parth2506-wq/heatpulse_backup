@@ -1,6 +1,7 @@
 import { Search, RotateCcw, Bell, History, Menu } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import { getAlerts } from '../services/api';
 
 const routeNames = {
     '/': 'Overview',
@@ -12,12 +13,22 @@ const routeNames = {
     '/settings': 'Settings',
 };
 
-export default function TopBar({ onRefresh, userRole }) {
+export default function TopBar({ onRefresh, userRole, refreshKey }) {
     const [time, setTime] = useState('');
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+    const [alertsSummary, setAlertsSummary] = useState({ count: 0, color: '#ef4444' });
     const location = useLocation();
     const menuRef = useRef(null);
+
+    useEffect(() => {
+        getAlerts().then(data => {
+            let color = '#00C9B1'; // teal
+            if (data.some(a => a.severity === 'CRITICAL')) color = '#eab308';
+            else if (data.some(a => a.severity === 'WARNING')) color = '#f97316';
+            setAlertsSummary({ count: data.length, color });
+        }).catch(err => console.error(err));
+    }, [refreshKey]);
 
     const handleRefreshClick = () => {
         setIsRefreshing(true);
@@ -128,12 +139,14 @@ export default function TopBar({ onRefresh, userRole }) {
                         <Menu size={18} />
                     </button>
                     {/* Badge */}
-                    <div style={{
-                        position: 'absolute', top: '-2px', right: '-2px',
-                        width: '16px', height: '16px', borderRadius: '50%',
-                        background: '#CC66FF', fontSize: '9px', fontWeight: 700, color: '#fff',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>2</div>
+                    {alertsSummary.count > 0 && (
+                        <div style={{
+                            position: 'absolute', top: '-2px', right: '-2px',
+                            width: '16px', height: '16px', borderRadius: '50%',
+                            background: alertsSummary.color, fontSize: '9px', fontWeight: 700, color: '#fff',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>{alertsSummary.count}</div>
+                    )}
 
                     {/* Dropdown Menu */}
                     {adminMenuOpen && (
@@ -168,12 +181,14 @@ export default function TopBar({ onRefresh, userRole }) {
                     }} className="glass-3">
                         <Bell size={16} />
                     </button>
-                    <div style={{
-                        position: 'absolute', top: '-2px', right: '-2px',
-                        width: '16px', height: '16px', borderRadius: '50%',
-                        background: '#ef4444', fontSize: '9px', fontWeight: 700, color: '#fff',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    }}>4</div>
+                    {alertsSummary.count > 0 && (
+                        <div style={{
+                            position: 'absolute', top: '-2px', right: '-2px',
+                            width: '16px', height: '16px', borderRadius: '50%',
+                            background: alertsSummary.color, fontSize: '9px', fontWeight: 700, color: '#fff',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        }}>{alertsSummary.count}</div>
+                    )}
                 </div>
             )}
 

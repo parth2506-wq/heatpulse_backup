@@ -12,6 +12,7 @@
   --red: #ef4444;
   --orange: #f97316;
   --amber: #f59e0b;
+  --yellow: #eab308;
   --blue: #3b82f6;
   --white: #f8fafc;
   --muted: #64748b;
@@ -97,6 +98,14 @@ body {
   box-shadow: 0 4px 16px rgba(249,115,22,0.10);
 }
 
+.glass-yellow {
+  background: linear-gradient(135deg, rgba(234,179,8,0.15) 0%, rgba(234,179,8,0.05) 100%);
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(234,179,8,0.30);
+  box-shadow: 0 4px 20px rgba(234,179,8,0.20), inset 0 1px 0 rgba(234,179,8,0.15);
+}
+
 .glass-amber {
   background: rgba(245,158,11,0.08);
   border: 1px solid rgba(245,158,11,0.20);
@@ -151,6 +160,11 @@ body {
   50% { box-shadow: 0 0 20px rgba(239,68,68,0.7); }
 }
 
+@keyframes glow-yellow-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(234,179,8,0.4); }
+  50% { box-shadow: 0 0 24px rgba(234,179,8,0.7); }
+}
+
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
@@ -169,6 +183,10 @@ body {
 
 .animate-glow-red {
   animation: glow-red-pulse 2s ease-in-out infinite;
+}
+
+.animate-glow-yellow {
+  animation: glow-yellow-pulse 2s ease-in-out infinite;
 }
 
 /* shimmer on glass-2 cards */

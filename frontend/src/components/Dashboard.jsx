@@ -7,18 +7,43 @@ import ClimateSimulator from './ClimateSimulator';
 import AlertsPanel from './AlertsPanel';
 import { Download, CheckCircle, Loader2 } from 'lucide-react';
 import { useState } from 'react';
+import { getCitySummary, getSensorData, getAlerts, getRecommendations } from '../services/api';
+import exportPdfReport from '../utils/exportPdfReport';
 
 export default function Dashboard() {
     const [isExporting, setIsExporting] = useState(false);
     const [showToast, setShowToast] = useState(false);
 
-    const handleExport = () => {
+    const handleExport = async () => {
         setIsExporting(true);
-        setTimeout(() => {
-            setIsExporting(false);
+        try {
+            const [summary, zones, alerts, recommendations] = await Promise.all([
+                getCitySummary(),
+                getSensorData(),
+                getAlerts(),
+                getRecommendations()
+            ]);
+
+            await exportPdfReport({
+                generatedAt: new Date(),
+                cityAvgTemp: summary.avgTemp,
+                tempDelta: summary.avgTempDelta,
+                activeHotspots: summary.activeHotspots,
+                sensorsOnline: { online: summary.sensorsOnline, total: summary.sensorsTotal },
+                heatRiskScore: summary.heatRiskScore,
+                zones,
+                alerts,
+                recommendations
+            });
+
             setShowToast(true);
-            setTimeout(() => setShowToast(false), 3000); // Hide toast after 3s
-        }, 2000);
+            setTimeout(() => setShowToast(false), 3000);
+        } catch (err) {
+            console.error("PDF export failed:", err);
+            alert("Failed to generate PDF. Please try again.");
+        } finally {
+            setIsExporting(false);
+        }
     };
     return (
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px', position: 'relative' }}>

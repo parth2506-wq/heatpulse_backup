@@ -5,14 +5,7 @@ import { getSensorData } from '../services/api';
 function getRiskGradient(risk) {
     if (risk < 40) return 'linear-gradient(90deg, #00C9B1, #22d3ee)';
     if (risk < 70) return 'linear-gradient(90deg, #00C9B1, #f59e0b)';
-    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #ef4444)';
-}
-
-function getZoneColors(risk) {
-    if (risk >= 70) return { color: '#ef4444', accentColor: '#ef4444', hotspot: true };
-    if (risk >= 50) return { color: '#f97316', accentColor: '#f97316', hotspot: true };
-    if (risk >= 30) return { color: '#f59e0b', accentColor: '#f59e0b', hotspot: false };
-    return { color: '#00C9B1', accentColor: '#00C9B1', hotspot: false };
+    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #eab308)'; 
 }
 
 // Custom animated SVG Sparkline for the Modal
@@ -38,14 +31,38 @@ export default function SensorPanel() {
     const [zones, setZones] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
-    const [selectedSensor, setSelectedSensor] = useState(null); // Modal state
+    const [selectedSensor, setSelectedSensor] = useState(null); 
+
+    const warnTemp = parseFloat(localStorage.getItem('heatpulse_settings_warn') || '35.0');
+    const critTemp = parseFloat(localStorage.getItem('heatpulse_settings_crit') || '38.5');
+
+    function getZoneColors(temp) {
+        if (temp >= critTemp) return { 
+            color: '#eab308', accentColor: '#eab308', hotspot: true, isCritical: true, 
+            glassClass: 'glass-yellow',
+            bgGradient: 'radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%)',
+            badgeBg: 'rgba(234,179,8,0.2)'
+        };
+        if (temp >= warnTemp) return { 
+            color: '#f97316', accentColor: '#f97316', hotspot: true, isCritical: false,
+            glassClass: 'glass-orange',
+            bgGradient: 'radial-gradient(circle, rgba(249,115,22,0.12) 0%, transparent 70%)',
+            badgeBg: 'rgba(249,115,22,0.18)'
+        };
+        return { 
+            color: '#00C9B1', accentColor: '#00C9B1', hotspot: false, isCritical: false,
+            glassClass: 'glass-3',
+            bgGradient: 'transparent',
+            badgeBg: 'rgba(0,201,177,0.15)'
+        };
+    }
 
     useEffect(() => {
         getSensorData()
             .then(data => {
                 const styledZones = data.map(z => ({
                     ...z,
-                    ...getZoneColors(z.risk)
+                    ...getZoneColors(z.temp)
                 }));
                 setZones(styledZones);
             })
@@ -105,7 +122,7 @@ export default function SensorPanel() {
                             <div
                                 key={sensor.id}
                                 onClick={() => setSelectedSensor(sensor)}
-                                className={`card-hover ${sensor.hotspot ? 'glass-red' : 'glass-3'}`}
+                                className={`card-hover ${sensor.glassClass}`}
                                 style={{
                                     borderRadius: '12px',
                                     padding: '12px',
@@ -119,7 +136,7 @@ export default function SensorPanel() {
                                 {sensor.hotspot && (
                                     <div style={{
                                         position: 'absolute', top: 0, right: 0, width: '60px', height: '60px',
-                                        background: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
+                                        background: sensor.bgGradient,
                                         pointerEvents: 'none',
                                     }} />
                                 )}
@@ -132,9 +149,9 @@ export default function SensorPanel() {
                                         </span>
                                         <span style={{
                                             fontSize: '10px', fontWeight: 700, padding: '2px 7px', borderRadius: '9999px',
-                                            background: sensor.hotspot ? 'rgba(239,68,68,0.2)' : 'rgba(0,201,177,0.15)',
-                                            color: sensor.hotspot ? '#ef4444' : '#00C9B1',
-                                            border: sensor.hotspot ? '1px solid rgba(239,68,68,0.3)' : '1px solid rgba(0,201,177,0.3)',
+                                            background: sensor.badgeBg,
+                                            color: sensor.color,
+                                            border: `1px solid ${sensor.color}4d`,
                                         }}>
                                             {sensor.status}
                                         </span>

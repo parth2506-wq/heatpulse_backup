@@ -1,5 +1,7 @@
 import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, LogOut, LogIn, Users } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { getAlerts } from '../services/api';
 
 const navItems = [
   { label: 'Overview', path: '/', icon: LayoutDashboard },
@@ -7,7 +9,7 @@ const navItems = [
   { label: 'Predictions', path: '/predictions', icon: BrainCircuit, badge: 'AI', badgeColor: 'purple' },
   { label: 'Simulator', path: '/simulator', icon: FlaskConical, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Recommendations', path: '/recommendations', icon: Lightbulb },
-  { label: 'Alerts', path: '/alerts', icon: Bell, badge: '4', badgeColor: 'red' },
+  { label: 'Alerts', path: '/alerts', icon: Bell },
   { label: 'Activities', path: '/activities', icon: Users, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Settings', path: '/settings', icon: Settings },
 ];
@@ -22,10 +24,34 @@ const badgeStyles = {
   purple: { background: 'rgba(204,102,255,0.2)', color: '#CC66FF', border: '1px solid rgba(204,102,255,0.35)' },
   teal:   { background: 'rgba(0,201,177,0.2)',   color: '#00C9B1', border: '1px solid rgba(0,201,177,0.35)' },
   red:    { background: 'rgba(239,68,68,0.25)',  color: '#ef4444', border: '1px solid rgba(239,68,68,0.35)' },
+  yellow: { background: 'rgba(234,179,8,0.25)',  color: '#eab308', border: '1px solid rgba(234,179,8,0.35)' },
+  orange: { background: 'rgba(249,115,22,0.25)', color: '#f97316', border: '1px solid rgba(249,115,22,0.35)' },
 };
 
-export default function Sidebar({ userRole, isAuthenticated = true, onLogout }) {
+export default function Sidebar({ userRole, isAuthenticated = true, onLogout, refreshKey }) {
   const navigate = useNavigate();
+  const [alertsSummary, setAlertsSummary] = useState({ count: 0, highestSeverity: 'blue' });
+
+  useEffect(() => {
+    getAlerts().then(data => {
+      let color = 'teal'; // default or 0 alerts
+      if (data.some(a => a.severity === 'CRITICAL')) color = 'yellow';
+      else if (data.some(a => a.severity === 'WARNING')) color = 'orange';
+
+      setAlertsSummary({
+        count: data.length,
+        highestSeverity: color
+      });
+    }).catch(err => console.error(err));
+  }, [refreshKey]);
+
+  const dynamicNavItems = navItems.map(item => {
+    if (item.label === 'Alerts' && alertsSummary.count > 0) {
+      return { ...item, badge: alertsSummary.count.toString(), badgeColor: alertsSummary.highestSeverity };
+    }
+    return item;
+  });
+
   return (
     <aside style={{
       width: '240px',
@@ -49,7 +75,7 @@ export default function Sidebar({ userRole, isAuthenticated = true, onLogout }) 
       {/* Navigation */}
       <nav style={{ flex: 1, padding: '12px 12px', display: 'flex', flexDirection: 'column', gap: '2px', overflowY: 'auto' }}>
         {/* eslint-disable-next-line no-unused-vars */}
-        {navItems.map(({ label, path, icon: Icon, badge, badgeColor }) => {
+        {dynamicNavItems.map(({ label, path, icon: Icon, badge, badgeColor }) => {
           const displayLabel = (userRole === 'admin' && label === 'Activities') ? 'Admin Management' : label;
           return (
             <NavLink
@@ -78,7 +104,7 @@ export default function Sidebar({ userRole, isAuthenticated = true, onLogout }) 
                     }}
                   />
                   <span style={{ flex: 1, fontSize: '13px', fontWeight: isActive ? 600 : 400 }}>{displayLabel}</span>
-                  {badge && (
+                  {badge && badgeStyles[badgeColor] && (
                     <span style={{
                       fontSize: '10px', fontWeight: 700, padding: '2px 6px',
                       borderRadius: '9999px', letterSpacing: '0.05em',

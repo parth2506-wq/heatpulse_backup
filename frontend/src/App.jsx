@@ -79,11 +79,11 @@ const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole
         </div>
 
         {/* Sidebar */}
-        <Sidebar userRole={userRole} isAuthenticated={isAuthenticated} onLogout={handleLogout} />
+        <Sidebar userRole={userRole} isAuthenticated={isAuthenticated} onLogout={handleLogout} refreshKey={refreshKey} />
 
         {/* Right column: TopBar + Page Content */}
         <div style={{ display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative', zIndex: 1 }}>
-          <TopBar onRefresh={handleRefresh} userRole={userRole} />
+          <TopBar onRefresh={handleRefresh} userRole={userRole} refreshKey={refreshKey} />
           
           {/* Router Content Layout */}
           <div key={refreshKey} style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
@@ -97,7 +97,7 @@ const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
               <Route path="/activities" element={<ActivitiesPage userRole={userRole} />} />
-              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/settings" element={<SettingsPage userRole={userRole} />} />
               
               {/* Role-specific Dashboard fallbacks */}
               <Route path="/dashboard" element={<Navigate to="/" replace />} />

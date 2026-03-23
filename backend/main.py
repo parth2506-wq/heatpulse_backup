@@ -198,23 +198,23 @@ def alert_style(severity: str) -> dict:
     """
     if severity == "CRITICAL":
         return {
-            "color":     "#ef4444",
-            "badgeBg":   "rgba(239,68,68,0.2)",
-            "cardClass": "glass-red",
+            "color":     "#eab308",
+            "badgeBg":   "rgba(234,179,8,0.2)",
+            "cardClass": "glass-yellow",
             "ping":      True,
         }
     if severity == "WARNING":
         return {
             "color":     "#f97316",
             "badgeBg":   "rgba(249,115,22,0.18)",
-            "cardClass": "glass-3",
+            "cardClass": "glass-orange",
             "ping":      False,
         }
     # WATCH
     return {
-        "color":     "#f59e0b",
-        "badgeBg":   "rgba(245,158,11,0.15)",
-        "cardClass": "glass-3",
+        "color":     "#00C9B1",
+        "badgeBg":   "rgba(0,201,177,0.15)",
+        "cardClass": "glass-teal",
         "ping":      False,
     }
 
@@ -334,47 +334,51 @@ def health():
 #                 heatRiskScore
 # ══════════════════════════════════════════════════════════════════
 @router.get("/city-summary")
-def city_summary(db: Session = Depends(get_db)):
+def city_summary(warn: float = 35.0, crit: float = 38.5, db: Session = Depends(get_db)):
 
     city_avg = get_city_avg(db)
 
-    # Count hotspots in the latest round of readings (1 per zone)
-    active_hotspots = (
+    # Count hotspots based on user-defined critical threshold
+    latest_readings = (
         db.query(SensorReading)
-        .filter(SensorReading.is_hotspot == True)
         .order_by(SensorReading.recorded_at.desc())
         .limit(len(AMRAVATI_ZONES))
-        .count()
+        .all()
     )
+    active_hotspots = sum(1 for r in latest_readings if r.temperature >= crit)
 
     # Compare to readings ~1 hour ago to get the delta
     one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    prev_hotspots = (
+    prev_round = (
         db.query(SensorReading)
-        .filter(
-            SensorReading.is_hotspot == True,
-            SensorReading.recorded_at <= one_hour_ago,
-        )
+        .filter(SensorReading.recorded_at <= one_hour_ago)
         .order_by(SensorReading.recorded_at.desc())
         .limit(len(AMRAVATI_ZONES))
-        .count()
+        .all()
     )
+    prev_hotspots = sum(1 for r in prev_round if r.temperature >= crit)
     hotspots_delta = active_hotspots - prev_hotspots
 
     # avgTempDelta: compare to ~24 h ago
     yesterday = datetime.utcnow() - timedelta(hours=24)
-    prev_readings = (
+    prev_daily = (
         db.query(SensorReading)
         .filter(SensorReading.recorded_at <= yesterday)
         .order_by(SensorReading.recorded_at.desc())
         .limit(len(AMRAVATI_ZONES))
         .all()
     )
-    if prev_readings:
-        prev_avg   = float(np.mean([r.temperature for r in prev_readings]))
+    if prev_daily:
+        prev_avg   = float(np.mean([r.temperature for r in prev_daily]))
         avg_delta  = round(city_avg - prev_avg, 1)
     else:
-        avg_delta  = 1.2   # sensible fallback for first run
+        avg_delta  = 1.2   
+
+    # Dynamic heat risk score
+    def dynamic_risk(t):
+        if t < warn: return int(np.clip((t - (warn - 5)) / 5 * 50, 0, 49))
+        elif t < crit: return int(np.clip(50 + (t - warn) / (crit - warn) * 30, 50, 79))
+        else: return int(np.clip(80 + (t - crit) / 5 * 20, 80, 100))
 
     return {
         "avgTemp":        round(city_avg, 1),
@@ -383,7 +387,7 @@ def city_summary(db: Session = Depends(get_db)):
         "hotspotsDelta":  hotspots_delta,
         "sensorsOnline":  len(AMRAVATI_ZONES),
         "sensorsTotal":   len(AMRAVATI_ZONES),
-        "heatRiskScore":  heat_risk_score(city_avg),
+        "heatRiskScore":  dynamic_risk(city_avg),
     }
 
 
@@ -395,7 +399,7 @@ def city_summary(db: Session = Depends(get_db)):
 #                            lux, surface, risk
 # ══════════════════════════════════════════════════════════════════
 @router.get("/sensor-data")
-def sensor_data(db: Session = Depends(get_db)):
+def sensor_data(warn: float = 35.0, crit: float = 38.5, db: Session = Depends(get_db)):
 
     city_avg = get_city_avg(db)
     result   = []
@@ -412,10 +416,14 @@ def sensor_data(db: Session = Depends(get_db)):
         if not latest:
             continue
 
-        status = zone_status(latest.temperature, city_avg)
+        if latest.temperature >= crit:
+            status = "HOTSPOT"
+        elif latest.temperature >= warn:
+            status = "WARNING"
+        else:
+            status = "NORMAL"
 
         result.append({
-            # id must be the letter so SensorPanel can display "Zone {id}"
             "id":       letter,
             "name":     full_name.replace(" — ", " - "),
             "lat":      coords["lat"],
@@ -442,88 +450,51 @@ def sensor_data(db: Session = Depends(get_db)):
 #  Optional key: ping (bool)
 # ══════════════════════════════════════════════════════════════════
 @router.get("/alerts")
-def alerts(db: Session = Depends(get_db)):
+def alerts(warn: float = 35.0, crit: float = 38.5, db: Session = Depends(get_db)):
 
-    # Pull recent readings that breach at least one threshold
+    # Pull recent readings that breach the temperature threshold
     raw = (
         db.query(SensorReading)
-        .filter(
-            (SensorReading.is_hotspot    == True)
-            | (SensorReading.surface_temp > 45.0)
-            | (SensorReading.heat_risk   > 75.0)
-        )
+        .filter(SensorReading.temperature >= warn)
         .order_by(SensorReading.recorded_at.desc())
         .limit(50)
         .all()
     )
 
-    seen   = set()   # (zone_full_name, severity)
+    seen_zones = set()
     result = []
 
     for r in raw:
-        sname = short_name(r.zone_name)   # "Zone C", "Zone F", …
+        # Only process the most recent reading per zone
+        if r.zone_name in seen_zones:
+            continue
+            
+        seen_zones.add(r.zone_name)
+        sname = short_name(r.zone_name)
 
-        # ── CRITICAL ─────────────────────────────────────────────
-        key = (r.zone_name, "CRITICAL")
-        if r.is_hotspot and key not in seen:
-            seen.add(key)
+        if r.temperature >= crit:
             style = alert_style("CRITICAL")
             result.append({
                 "id":       len(result) + 1,
                 "zone":     sname,
                 "severity": "CRITICAL",
-                "details":  (
-                    f"{r.temperature:.1f}°C · "
-                    f"Surf {r.surface_temp:.0f}°C"
-                ),
+                "details":  f"{r.temperature:.1f}°C (Exceeds Critical {crit}°C)",
                 "time":     relative_time(r.recorded_at),
                 **style,
             })
-
-        # ── WARNING (surface temp) ────────────────────────────────
-        key = (r.zone_name, "WARNING")
-        if (
-            r.surface_temp
-            and r.surface_temp > 45.0
-            and not r.is_hotspot
-            and key not in seen
-        ):
-            seen.add(key)
+        elif r.temperature >= warn:
             style = alert_style("WARNING")
             result.append({
                 "id":       len(result) + 1,
                 "zone":     sname,
                 "severity": "WARNING",
-                "details":  (
-                    f"{r.temperature:.1f}°C · "
-                    f"Risk {r.heat_risk:.0f}/100"
-                ),
+                "details":  f"{r.temperature:.1f}°C (Exceeds Warn {warn}°C)",
                 "time":     relative_time(r.recorded_at),
                 **style,
             })
 
-        # ── WATCH (high risk, not yet a full hotspot) ─────────────
-        key = (r.zone_name, "WATCH")
-        if (
-            r.heat_risk
-            and r.heat_risk > 75.0
-            and not r.is_hotspot
-            and (r.surface_temp or 0) <= 45.0
-            and key not in seen
-        ):
-            seen.add(key)
-            style = alert_style("WATCH")
-            result.append({
-                "id":       len(result) + 1,
-                "zone":     sname,
-                "severity": "WATCH",
-                "details":  f"{r.temperature:.1f}°C · Rising trend",
-                "time":     relative_time(r.recorded_at),
-                **style,
-            })
-
-    # Sort: CRITICAL first, then WARNING, then WATCH
-    _order = {"CRITICAL": 0, "WARNING": 1, "WATCH": 2}
+    # Sort: CRITICAL first, then WARNING
+    _order = {"CRITICAL": 0, "WARNING": 1}
     result.sort(key=lambda x: _order.get(x["severity"], 9))
     return result
 

@@ -23,6 +23,20 @@ export default function AlertsPanel() {
 
     const active = alerts.filter(a => !dismissed.includes(a.id));
 
+    let headerColor = '#00C9B1'; 
+    let headerPulseClass = 'animate-glow-teal';
+    let headerBg = 'rgba(0,201,177,0.2)';
+
+    if (active.some(a => a.severity === 'CRITICAL')) {
+        headerColor = '#eab308';
+        headerPulseClass = 'animate-glow-yellow';
+        headerBg = 'rgba(234,179,8,0.2)';
+    } else if (active.some(a => a.severity === 'WARNING')) {
+        headerColor = '#f97316';
+        headerPulseClass = '';
+        headerBg = 'rgba(249,115,22,0.2)';
+    }
+
     return (
         <div
             className="glass-pop"
@@ -40,9 +54,9 @@ export default function AlertsPanel() {
             {/* Header */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Bell size={16} style={{ color: '#ef4444', filter: 'drop-shadow(0 0 5px #ef4444)' }} className="animate-glow-red" />
+                    <Bell size={16} style={{ color: headerColor, filter: `drop-shadow(0 0 5px ${headerColor})` }} className={headerPulseClass} />
                     <span style={{ fontSize: '14px', fontWeight: 600 }}>Live Alerts</span>
-                    <div style={{ padding: '2px 7px', borderRadius: '9999px', fontSize: '11px', fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,0.2)' }}>
+                    <div style={{ padding: '2px 7px', borderRadius: '9999px', fontSize: '11px', fontWeight: 700, color: headerColor, background: headerBg }}>
                         {loading ? '…' : active.length}
                     </div>
                 </div>
