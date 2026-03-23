@@ -1,4 +1,4 @@
-import { Lightbulb, MapPin } from 'lucide-react';
+import { Lightbulb, MapPin, Sun, Leaf, Droplets, Umbrella, Trees, Waves } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getRecommendations } from '../services/api';
 
@@ -6,6 +6,25 @@ const HEAT_STYLE = {
     High: { color: '#ef4444', bg: 'rgba(239,68,68,0.15)' },
     Medium: { color: '#eab308', bg: 'rgba(234,179,8,0.15)' },
     Low: { color: '#22c55e', bg: 'rgba(34,197,94,0.15)' },
+};
+
+// Map icon string names from JSON to actual Lucide components
+const ICON_MAP = {
+    Sun,
+    Leaf,
+    Droplets,
+    Umbrella,
+    Trees,
+    TreeDeciduous: Trees,
+    Waves,
+};
+
+// Map priority level to color/style
+const PRIORITY_STYLE = {
+    CRITICAL: { badgeColor: '#ef4444', iconClass: 'glass-red', accent: '#ef4444' },
+    HIGH:     { badgeColor: '#f97316', iconClass: 'glass-orange', accent: '#f97316' },
+    MEDIUM:   { badgeColor: '#f59e0b', iconClass: 'glass-amber', accent: '#f59e0b' },
+    LOW:      { badgeColor: '#00C9B1', iconClass: 'glass-teal', accent: '#00C9B1' },
 };
 
 export default function RecommendationsPanel({ globalSearchQuery = '' }) {

@@ -9,7 +9,7 @@ import os
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "sqlite:///./heatpulse_amravati.db"
+    "sqlite:///./heatpulse_climate.db"
 )
 
 engine       = create_engine(
@@ -31,8 +31,11 @@ class SensorReading(Base):
     light         = Column(Float)
     surface_temp  = Column(Float)
     heat_risk     = Column(Float)
-    uhi_intensity = Column(Float)
+    ohi_intensity = Column(Float)  # legacy, keep for compatibility
     is_hotspot    = Column(Boolean, default=False)
+    # Flood / Cloudburst Metrics
+    cpi_score     = Column(Float, default=0.0)      # Cloudburst Probability Index
+    flood_risk    = Column(Float, default=0.0)      # Composite Runoff/Flood risk
     lat           = Column(Float)
     lng           = Column(Float)
     recorded_at   = Column(DateTime, default=datetime.utcnow)

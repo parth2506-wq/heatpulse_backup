@@ -1,4 +1,4 @@
-import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, LogOut, LogIn, Users } from 'lucide-react';
+import { Flame, LayoutDashboard, Map, BrainCircuit, FlaskConical, Lightbulb, Bell, Settings, LogOut, LogIn, Users, CloudRain, Waves } from 'lucide-react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getAlerts } from '../services/api';
@@ -9,7 +9,9 @@ const navItems = [
   { label: 'Predictions', path: '/predictions', icon: BrainCircuit, badge: 'AI', badgeColor: 'purple' },
   { label: 'Simulator', path: '/simulator', icon: FlaskConical, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Recommendations', path: '/recommendations', icon: Lightbulb },
+  { label: 'Flood Risk', path: '/flood', icon: CloudRain, badge: 'BETA', badgeColor: 'purple' },
   { label: 'Alerts', path: '/alerts', icon: Bell },
+
   { label: 'Activities', path: '/activities', icon: Users, badge: 'NEW', badgeColor: 'teal' },
   { label: 'Settings', path: '/settings', icon: Settings },
 ];

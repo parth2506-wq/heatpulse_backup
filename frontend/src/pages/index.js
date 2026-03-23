@@ -7,3 +7,5 @@ export { default as AlertsPage } from './AlertsPage';
 export { default as SettingsPage } from './SettingsPage';
 export { default as Login } from './Login';
 export { default as ActivitiesPage } from './ActivitiesPage';
+export { default as FloodPage } from './FloodPage';
+

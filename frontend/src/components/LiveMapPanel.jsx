@@ -1,50 +1,72 @@
 import 'leaflet/dist/leaflet.css';
 import {
     MapContainer, TileLayer, CircleMarker,
-    Popup, ZoomControl, useMap, useMapEvents
+    Popup, ZoomControl, useMap, useMapEvents,
 } from 'react-leaflet';
 import { useState, useEffect, useRef } from 'react';
 import { getSensorData } from '../services/api';
 
-// ── Real Amravati zone coordinates ────────────────────────────────
-// Matched exactly to AMRAVATI_ZONES in backend/data_pipeline/open_meteo.py
-const ZONE_META = {
-    A: { lat: 20.938, lng: 77.762, label: 'Zone A — Rajapeth',       desc: 'Dense commercial core'         },
-    B: { lat: 20.920, lng: 77.795, label: 'Zone B — Badnera',        desc: 'Railway junction + industrial' },
-    C: { lat: 20.934, lng: 77.748, label: 'Zone C — Jaistambh',      desc: 'Dense residential + commercial'},
-    D: { lat: 20.910, lng: 77.780, label: 'Zone D — MIDC',           desc: 'Industrial estate'             },
-    E: { lat: 20.945, lng: 77.755, label: 'Zone E — Shivaji Nagar',  desc: 'Residential, medium density'   },
-    F: { lat: 20.928, lng: 77.735, label: 'Zone F — University',     desc: 'SGBAU campus — cool island'    },
-    G: { lat: 20.955, lng: 77.760, label: 'Zone G — Paratwada Road', desc: 'Peri-urban northern fringe'    },
-    H: { lat: 20.918, lng: 77.742, label: 'Zone H — Wadali',         desc: 'Suburban residential'          },
+// ── Dual-City Map Configurations ────────────────────────────────────
+const CITY_MAP_CONFIGS = {
+    amravati: {
+        title: 'Amravati — Live Sensor Map',
+        center: [20.932, 77.752],
+        meta: {
+            A: { lat: 20.938, lng: 77.762, label: 'Zone A — Rajapeth',       desc: 'Dense commercial core'         },
+            B: { lat: 20.920, lng: 77.795, label: 'Zone B — Badnera',        desc: 'Railway junction + industrial' },
+            C: { lat: 20.934, lng: 77.748, label: 'Zone C — Jaistambh',      desc: 'Dense residential + commercial'},
+            D: { lat: 20.910, lng: 77.780, label: 'Zone D — MIDC',           desc: 'Industrial estate'             },
+            E: { lat: 20.945, lng: 77.755, label: 'Zone E — Panchavati',     desc: 'Residential, medium density'   },
+            F: { lat: 20.928, lng: 77.735, label: 'Zone F — University',     desc: 'SGBAU campus — cool island'    },
+            G: { lat: 20.955, lng: 77.760, label: 'Zone G — Navasari',       desc: 'Peri-urban northern fringe'    },
+            H: { lat: 20.918, lng: 77.742, label: 'Zone H — Dastur Nagar',   desc: 'Suburban residential'          },
+        },
+        maxRadius: {
+            A: 36, B: 53, C: 48, D: 75,
+            E: 24, F: 32, G: 45, H: 42,
+        }
+    },
+    mumbai: {
+        title: 'Mumbai — Live Sensor Map',
+        center: [19.076, 72.877],
+        meta: {
+            BORI: { lat: 19.229, lng: 72.860, label: 'Borivali', desc: 'Northern suburbs near national park' },
+            POWA: { lat: 19.120, lng: 72.905, label: 'Powai Lakes', desc: 'Lake district tech hub' },
+            ANDR: { lat: 19.113, lng: 72.835, label: 'Andheri West', desc: 'Dense commercial and media' },
+            KURL: { lat: 19.064, lng: 72.880, label: 'Kurla East', desc: 'Industrial and dense settlement' },
+            BNDR: { lat: 19.055, lng: 72.836, label: 'Bandra', desc: 'Coastal breeze but dense traffic' },
+            DADR: { lat: 19.017, lng: 72.843, label: 'Dadar', desc: 'Central Transit Hub' },
+            WRLI: { lat: 19.016, lng: 72.816, label: 'Worli Seaface', desc: 'Highrises and financial' },
+            CLBA: { lat: 18.906, lng: 72.814, label: 'Colaba', desc: 'Historical South Tip' },
+        },
+        maxRadius: {
+            BORI: 40, POWA: 35, ANDR: 45, KURL: 50,
+            BNDR: 35, DADR: 45, WRLI: 40, CLBA: 30,
+        }
+    }
 };
 
-// Color by risk score — matches SensorPanel thresholds
-function zoneColor(risk) {
-    if (risk >= 70) return '#ef4444';   // red — hotspot
-    if (risk >= 50) return '#f97316';   // orange — warm
-    if (risk >= 30) return '#f59e0b';   // amber — moderate
-    return '#00C9B1';                   // teal — cool
+// Deterministic per-zone jitter so each bubble has a unique size
+// Range: 0.75 – 1.00 of the zone's max, driven by zone id char code
+function zoneBoostFactor(id) {
+    const seed = (id.charCodeAt(0) * 31 + 17) % 100;
+    return 0.75 + (seed / 100) * 0.25;
 }
 
-// Radius scales with severity and zoom level
-function zoneRadius(risk, zoom) {
-    let base = 12;
-    if (risk >= 70) base = 26;
-    else if (risk >= 50) base = 20;
-    else if (risk >= 30) base = 15;
-    
-    // Zoom 13 is reference. We want circles to grow as we zoom in.
-    // Scale factor increases radius by ~60% per zoom level
-    const scale = Math.pow(1.6, zoom - 13);
-    return Math.min(base * scale, 400); // Cap at 400px to avoid total screen takeover
+// Final radius: jittered max, scaled with zoom
+function computeRadius(zone, zoom, config, isFloodMode = false) {
+    const baseMax = config.maxRadius[zone.id] || 35;
+    const base    = Math.round(baseMax * zoneBoostFactor(zone.id));
+    const scale   = Math.pow(1.6, zoom - 13); // Using 1.6 scaling for smoother growth
+    const radius  = Math.round(base * Math.max(0.5, Math.min(scale, 4)));
+    return isFloodMode ? radius * 1.2 : radius;
 }
 
-// Pulse ring shown behind critical zones
-function PulseMarker({ zone, zoom }) {
-    if (zone.risk < 70) return null;
-    const color = zoneColor(zone.risk);
-    const radius = zoneRadius(zone.risk, zoom) * 1.4;
+function PulseMarker({ zone, zoom, config, isFloodMode }) {
+    const risk = isFloodMode ? zone.flood_risk : zone.risk;
+    if (risk < 70) return null;
+    const color = isFloodMode ? '#3b82f6' : zoneColor(risk);
+    const r = computeRadius(zone, zoom, config, isFloodMode);
     return (
         <CircleMarker
             center={[zone.lat, zone.lng]}
@@ -55,9 +77,18 @@ function PulseMarker({ zone, zoom }) {
                 weight:      1.5,
                 dashArray:   '4 3',
             }}
-            radius={radius}
+            radius={Math.round(r * 1.35)}
         />
     );
+}
+
+
+// ── Tracks zoom and calls onZoom(level) whenever it changes ─────────
+function ZoomWatcher({ onZoom }) {
+    useMapEvents({
+        zoomend: (e) => onZoom(e.target.getZoom()),
+    });
+    return null;
 }
 
 // Fit map bounds to all zone markers on first load
@@ -78,22 +109,15 @@ function FitBounds({ zones }) {
     return null;
 }
 
-// Track zoom events
-function ZoomHandler({ onZoomChange }) {
-    const map = useMapEvents({
-        zoomend: () => {
-            onZoomChange(map.getZoom());
-        },
-    });
-    return null;
-}
-
 export default function LiveMapPanel({ globalSearchQuery = '' }) {
+    const city = localStorage.getItem('heatpulse_city') || 'amravati';
+    const config = CITY_MAP_CONFIGS[city] || CITY_MAP_CONFIGS.amravati;
     const [zones,   setZones]   = useState([]);
     const [loading, setLoading] = useState(true);
     const [error,   setError]   = useState(false);
     const [lastUpd, setLastUpd] = useState(null);
-    const [zoom,    setZoom]    = useState(13);
+    const [zoom,    setZoom]    = useState(13);  
+    const [overlayMode, setOverlayMode] = useState('thermal'); // 'thermal' or 'flood'
 
     const load = () => {
         setLoading(true);
@@ -102,11 +126,11 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
             .then(data => {
                 // Merge live sensor readings with real coordinates
                 const merged = data.map(sensor => {
-                    const meta = ZONE_META[sensor.id] || {};
+                    const meta = config.meta[sensor.id] || {};
                     return {
                         ...sensor,
-                        lat:   sensor.lat ?? meta.lat   ?? 20.932,
-                        lng:   sensor.lng ?? meta.lng   ?? 77.752,
+                        lat:   sensor.lat ?? meta.lat   ?? config.center[0],
+                        lng:   sensor.lng ?? meta.lng   ?? config.center[1],
                         label: sensor.name ?? meta.label ?? `Zone ${sensor.id}`,
                         desc:  meta.desc  ?? '',
                     };
@@ -153,7 +177,7 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
                     fontSize: '12px', fontWeight: 600, color: '#f8fafc',
                     display: 'flex', alignItems: 'center', gap: '6px',
                 }}>
-                    Amravati — Live Sensor Map
+                    {config.title}
                 </div>
 
                 {/* LIVE badge */}
@@ -193,7 +217,7 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
                 border: '1px solid rgba(255,255,255,0.08)',
                 display: 'flex', gap: '12px',
             }}>
-                {[
+                {overlayMode === 'thermal' ? [
                     { color: '#ef4444', label: 'Hotspot' },
                     { color: '#f97316', label: 'Warm'    },
                     { color: '#f59e0b', label: 'Moderate'},
@@ -209,8 +233,47 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
                         }} />
                         {label}
                     </div>
+                )) : [
+                    { color: '#3b82f6', label: 'Critical Runoff' },
+                    { color: '#60a5fa', label: 'Moderate' },
+                    { color: '#93c5fd', label: 'Low' },
+                ].map(({ color, label }) => (
+                    <div key={label} style={{
+                        display: 'flex', alignItems: 'center', gap: '5px',
+                        fontSize: '10px', color: '#94a3b8',
+                    }}>
+                        <div style={{ width: 8, height: 8, borderRadius: '50%', background: color }} />
+                        {label}
+                    </div>
                 ))}
             </div>
+
+            {/* ── Overlay Toggle ── */}
+            <div style={{
+                position: 'absolute', top: 12, right: 48, zIndex: 1000,
+                display: 'flex', padding: '3px', borderRadius: '10px',
+                background: 'rgba(10,15,30,0.8)', border: '1px solid rgba(255,255,255,0.1)',
+            }}>
+                <button 
+                    onClick={() => setOverlayMode('thermal')}
+                    style={{
+                        padding: '6px 12px', borderRadius: '7px', border: 'none',
+                        background: overlayMode === 'thermal' ? '#00C9B1' : 'transparent',
+                        color: overlayMode === 'thermal' ? '#0f172a' : '#94a3b8',
+                        fontSize: '11px', fontWeight: 700, cursor: 'pointer', transition: 'all 200ms'
+                    }}
+                >Thermal</button>
+                <button 
+                    onClick={() => setOverlayMode('flood')}
+                    style={{
+                        padding: '6px 12px', borderRadius: '7px', border: 'none',
+                        background: overlayMode === 'flood' ? '#3b82f6' : 'transparent',
+                        color: overlayMode === 'flood' ? '#fff' : '#94a3b8',
+                        fontSize: '11px', fontWeight: 700, cursor: 'pointer', transition: 'all 200ms'
+                    }}
+                >Runoff</button>
+            </div>
+
 
             {/* ── Loading overlay ── */}
             {loading && (
@@ -255,7 +318,7 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
 
             {/* ── Map ── */}
             <MapContainer
-                center={[20.932, 77.752]}
+                center={config.center}
                 zoom={13}
                 zoomControl={false}
                 style={{ flex: 1, height: '100%', width: '100%', background: '#0a0f1e' }}
@@ -271,16 +334,32 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
                 {/* Auto-fit on first data load */}
                 <FitBounds zones={filteredZones} />
                 
-                {/* Track zoom level updates */}
-                <ZoomHandler onZoomChange={setZoom} />
+                <ZoomWatcher onZoom={setZoom} />
 
                 {filteredZones.map(zone => {
-                    const color  = zoneColor(zone.risk);
-                    const radius = zoneRadius(zone.risk, zoom);
+                    const isFloodMode = overlayMode === 'flood';
+                    const riskValue = isFloodMode ? zone.flood_risk : zone.risk;
+                    const color  = isFloodMode 
+                        ? (riskValue > 70 ? '#3b82f6' : riskValue > 30 ? '#60a5fa' : '#93c5fd')
+                        : zoneColor(zone.risk);
+                    const radius = computeRadius(zone, zoom, config, isFloodMode);
+                    
                     return (
                         <g key={zone.id}>
                             {/* Outer pulse ring for critical zones */}
-                            <PulseMarker zone={zone} zoom={zoom} />
+                            <PulseMarker zone={zone} zoom={zoom} config={config} isFloodMode={isFloodMode} />
+
+                            {/* Gaussian Glow (Thermal Heatmap Simulation) */}
+                            <CircleMarker
+                                center={[zone.lat, zone.lng]}
+                                pathOptions={{
+                                    color: 'transparent',
+                                    fillColor: color,
+                                    fillOpacity: isFloodMode ? 0.25 : 0.15,
+                                    weight: 0,
+                                }}
+                                radius={radius * 2.2}
+                            />
 
                             {/* Main marker */}
                             <CircleMarker
@@ -288,11 +367,12 @@ export default function LiveMapPanel({ globalSearchQuery = '' }) {
                                 pathOptions={{
                                     color:       color,
                                     fillColor:   color,
-                                    fillOpacity: zone.risk >= 70 ? 0.55 : 0.38,
-                                    weight:      zone.risk >= 70 ? 2.5 : 1.5,
+                                    fillOpacity: riskValue >= 70 ? 0.65 : 0.45,
+                                    weight:      riskValue >= 70 ? 2.5 : 1.5,
                                 }}
                                 radius={radius}
                             >
+
                                 <Popup
                                     className="heatpulse-popup"
                                     offset={[0, -4]}

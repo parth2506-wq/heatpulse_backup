@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
+import { ThresholdProvider } from './context/ThresholdContext';
 
 // Import Pages
 import {
@@ -14,7 +15,8 @@ import {
   AlertsPage,
   SettingsPage,
   Login,
-  ActivitiesPage
+  ActivitiesPage,
+  FloodPage
 } from './pages';
 
 // Protected Route Component
@@ -97,6 +99,7 @@ const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole
               <Route path="/simulator" element={<SimulatorPage />} />
               <Route path="/recommendations" element={<RecommendationsPage globalSearchQuery={searchQuery} />} />
               <Route path="/alerts" element={<AlertsPage globalSearchQuery={searchQuery} />} />
+              <Route path="/flood" element={<FloodPage />} />
               <Route path="/activities" element={<ActivitiesPage userRole={userRole} globalSearchQuery={searchQuery} />} />
               <Route path="/settings" element={<SettingsPage userRole={userRole} />} />
               
@@ -133,22 +136,24 @@ export default function App() {
   };
 
   return (
-    <BrowserRouter>
-       <Routes>
-           <Route path="/login" element={
-               isAuthenticated ? (
-                  <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />
-               ) : (
-                  <Login onLogin={handleLogin} />
-               )
-           } />
-           
-           <Route path="/*" element={
-               <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole}>
-                  <MainLayout isAuthenticated={isAuthenticated} userRole={userRole} setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />
-               </ProtectedRoute>
-           } />
-       </Routes>
-    </BrowserRouter>
+    <ThresholdProvider>
+      <BrowserRouter>
+         <Routes>
+             <Route path="/login" element={
+                 isAuthenticated ? (
+                    <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />
+                 ) : (
+                    <Login onLogin={handleLogin} />
+                 )
+             } />
+             
+             <Route path="/*" element={
+                 <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole}>
+                    <MainLayout isAuthenticated={isAuthenticated} userRole={userRole} setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />
+                 </ProtectedRoute>
+             } />
+         </Routes>
+      </BrowserRouter>
+    </ThresholdProvider>
   );
 }
