@@ -67,7 +67,7 @@ export default function StatCards() {
         },
         {
             id: 'sensors',
-            label: 'Sensors Online',
+            label: 'Zones Online',
             value: `${data.sensorsOnline}/${data.sensorsTotal}`,
             delta: data.sensorsOnline === data.sensorsTotal ? 'All nominal' : 'Attention needed',
             deltaDir: data.sensorsOnline === data.sensorsTotal ? 'good' : 'up',

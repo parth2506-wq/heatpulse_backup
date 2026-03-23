@@ -83,7 +83,7 @@ export default function SensorPanel() {
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <Activity size={18} style={{ color: '#00C9B1' }} />
-                            <span style={{ fontSize: '16px', fontWeight: 600 }}>Sensor Readings</span>
+                            <span style={{ fontSize: '16px', fontWeight: 600 }}>Live Readings</span>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', color: '#94a3b8' }} className="glass-3">
                             <span>{loading ? '-' : zones.length} zones</span>
