@@ -28,9 +28,9 @@ export default function AlertsPanel() {
     let headerBg = 'rgba(0,201,177,0.2)';
 
     if (active.some(a => a.severity === 'CRITICAL')) {
-        headerColor = '#eab308';
-        headerPulseClass = 'animate-glow-yellow';
-        headerBg = 'rgba(234,179,8,0.2)';
+        headerColor = '#ef4444';
+        headerPulseClass = 'animate-glow-red';
+        headerBg = 'rgba(239,68,68,0.2)';
     } else if (active.some(a => a.severity === 'WARNING')) {
         headerColor = '#f97316';
         headerPulseClass = '';

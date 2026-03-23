@@ -214,9 +214,9 @@ def alert_style(severity: str) -> dict:
     """
     if severity == "CRITICAL":
         return {
-            "color":     "#eab308",
-            "badgeBg":   "rgba(234,179,8,0.2)",
-            "cardClass": "glass-yellow",
+            "color":     "#ef4444",
+            "badgeBg":   "rgba(239,68,68,0.2)",
+            "cardClass": "glass-red",
             "ping":      True,
         }
     if severity == "WARNING":

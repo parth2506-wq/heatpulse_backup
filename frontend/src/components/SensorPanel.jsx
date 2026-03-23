@@ -5,7 +5,7 @@ import { getSensorData } from '../services/api';
 function getRiskGradient(risk) {
     if (risk < 40) return 'linear-gradient(90deg, #00C9B1, #22d3ee)';
     if (risk < 70) return 'linear-gradient(90deg, #00C9B1, #f59e0b)';
-    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #eab308)'; 
+    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #ef4444)'; 
 }
 
 // Custom animated SVG Sparkline for the Modal
@@ -38,10 +38,10 @@ export default function SensorPanel() {
 
     function getZoneColors(temp) {
         if (temp >= critTemp) return { 
-            color: '#eab308', accentColor: '#eab308', hotspot: true, isCritical: true, 
-            glassClass: 'glass-yellow',
-            bgGradient: 'radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%)',
-            badgeBg: 'rgba(234,179,8,0.2)'
+            color: '#ef4444', accentColor: '#ef4444', hotspot: true, isCritical: true, 
+            glassClass: 'glass-red',
+            bgGradient: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
+            badgeBg: 'rgba(239,68,68,0.2)'
         };
         if (temp >= warnTemp) return { 
             color: '#f97316', accentColor: '#f97316', hotspot: true, isCritical: false,

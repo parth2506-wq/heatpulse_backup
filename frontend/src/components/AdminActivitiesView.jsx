@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Users, Leaf, Calendar, MapPin, Award, CheckCircle, Search } from 'lucide-react';
+import { Users, Leaf, Calendar, MapPin, Award, CheckCircle, Search, X } from 'lucide-react';
 
-export default function AdminActivitiesView({ activities, registrations }) {
+export default function AdminActivitiesView({ activities, setActivities, registrations, setRegistrations }) {
     const [activeTab, setActiveTab] = useState('participant');
     const [searchQuery, setSearchQuery] = useState('');
 
@@ -116,6 +116,7 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                             <th style={thStyle}>Area & Date</th>
                                             <th style={thStyle}>Verification</th>
                                             <th style={thStyle}>Tokens</th>
+                                            <th style={thStyle}>Action</th>
                                         </>
                                     ) : (
                                         <>
@@ -123,6 +124,7 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                             <th style={thStyle}>Activity Type</th>
                                             <th style={thStyle}>Area & Date</th>
                                             <th style={thStyle}>Reason & Info</th>
+                                            <th style={thStyle}>Action</th>
                                         </>
                                     )}
                                 </tr>
@@ -130,7 +132,7 @@ export default function AdminActivitiesView({ activities, registrations }) {
                             <tbody>
                                 {activeTab === 'participant' ? (
                                     filteredRegistrations.length === 0 ? (
-                                        <tr><td colSpan="5" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No participant data found.</td></tr>
+                                        <tr><td colSpan="6" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No participant data found.</td></tr>
                                     ) : (
                                         filteredRegistrations.map((reg) => (
                                             <tr key={reg.id} className="sidebar-link-hover" style={{ transition: 'background 0.2s' }}>
@@ -163,12 +165,23 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                                 <td style={tdStyle}>
                                                     <span style={{ color: '#00C9B1', fontWeight: 700 }}>{reg.tokens || 0}</span>
                                                 </td>
+                                                <td style={tdStyle}>
+                                                    <button 
+                                                        onClick={() => setRegistrations(prev => prev.filter(r => r.id !== reg.id))} 
+                                                        style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', color: '#ef4444', padding: '6px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                                                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
+                                                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                                                        title="Remove Participant"
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
+                                                </td>
                                             </tr>
                                         ))
                                     )
                                 ) : (
                                     filteredActivities.length === 0 ? (
-                                        <tr><td colSpan="4" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No organizer data found.</td></tr>
+                                        <tr><td colSpan="5" style={{ padding: '24px', textAlign: 'center', color: '#94a3b8' }}>No organizer data found.</td></tr>
                                     ) : (
                                         filteredActivities.map((act) => (
                                             <tr key={act.id} className="sidebar-link-hover" style={{ transition: 'background 0.2s' }}>
@@ -190,6 +203,17 @@ export default function AdminActivitiesView({ activities, registrations }) {
                                                     <div style={{ maxWidth: '250px', overflow: 'hidden', textOverflow: 'ellipsis', color: '#cbd5e1', fontSize: '12px' }}>
                                                         {act.description || 'N/A'}
                                                     </div>
+                                                </td>
+                                                <td style={tdStyle}>
+                                                    <button 
+                                                        onClick={() => setActivities(prev => prev.filter(a => a.id !== act.id))} 
+                                                        style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', cursor: 'pointer', color: '#ef4444', padding: '6px', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'all 0.2s' }}
+                                                        onMouseEnter={e => e.currentTarget.style.background = 'rgba(239,68,68,0.2)'}
+                                                        onMouseLeave={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
+                                                        title="Remove Activity"
+                                                    >
+                                                        <X size={16} />
+                                                    </button>
                                                 </td>
                                             </tr>
                                         ))

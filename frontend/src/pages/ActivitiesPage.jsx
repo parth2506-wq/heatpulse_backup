@@ -147,7 +147,7 @@ export default function ActivitiesPage({ userRole }) {
   };
 
   if (userRole === 'admin') {
-      return <AdminActivitiesView activities={activities} registrations={registrations} />;
+      return <AdminActivitiesView activities={activities} setActivities={setActivities} registrations={registrations} setRegistrations={setRegistrations} />;
   }
 
   return (
