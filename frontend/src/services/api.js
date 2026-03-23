@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:8001';
+const BASE_URL = 'http://localhost:80';
 
 async function fetchAPI(url) {
     try {
@@ -14,7 +14,8 @@ async function fetchAPI(url) {
 const getSettings = () => {
     const warn = localStorage.getItem('heatpulse_settings_warn') || '35.0';
     const crit = localStorage.getItem('heatpulse_settings_crit') || '38.5';
-    return `?warn=${warn}&crit=${crit}`;
+    const city = localStorage.getItem('heatpulse_city') || 'amravati';
+    return `?warn=${warn}&crit=${crit}&city=${city}`;
 };
 
 export const getCitySummary     = () => fetchAPI(`${BASE_URL}/api/city-summary${getSettings()}`);
@@ -23,3 +24,5 @@ export const getSensorData      = () => fetchAPI(`${BASE_URL}/api/sensor-data${g
 export const getPredictions     = () => fetchAPI(`${BASE_URL}/api/predictions${getSettings()}`);
 export const getRecommendations = () => fetchAPI(`${BASE_URL}/api/recommendations${getSettings()}`);
 export const getAlerts          = () => fetchAPI(`${BASE_URL}/api/alerts${getSettings()}`);
+export const getFloodStats      = () => fetchAPI(`${BASE_URL}/api/flood-stats${getSettings()}`);
+

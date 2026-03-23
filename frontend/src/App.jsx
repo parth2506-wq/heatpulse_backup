@@ -15,7 +15,8 @@ import {
   AlertsPage,
   SettingsPage,
   Login,
-  ActivitiesPage
+  ActivitiesPage,
+  FloodPage
 } from './pages';
 
 // Protected Route Component
@@ -97,7 +98,9 @@ const MainLayout = ({ isAuthenticated, userRole, setIsAuthenticated, setUserRole
               <Route path="/simulator" element={<SimulatorPage />} />
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/alerts" element={<AlertsPage />} />
+              <Route path="/flood" element={<FloodPage />} />
               <Route path="/activities" element={<ActivitiesPage userRole={userRole} />} />
+
               <Route path="/settings" element={<SettingsPage userRole={userRole} />} />
               
               {/* Role-specific Dashboard fallbacks */}

@@ -31,6 +31,13 @@ export default function ClimateSimulator() {
     // Interaction & Results State
     const [isInteracted, setIsInteracted] = useState(false);
     const [results, setResults] = useState(null);
+    const [mode, setMode] = useState('greenery'); // 'greenery' or 'aftermath'
+
+    // Aftermath specific state
+    const [rainIntensity, setRainIntensity] = useState(0);
+    const [duration, setDuration] = useState(0);
+    const [absorbtion, setAbsorbtion] = useState(0);
+
 
     const handleSliderChange = (setter, min, max) => (e) => {
         let val = Number(e.target.value);
@@ -41,52 +48,67 @@ export default function ClimateSimulator() {
     };
 
     const runSimulation = () => {
-        // Mathematical Logic & Metrics Calculation
-        const total_city_area = 1000000; // Simulated 1M sq meters
-        const population_density = 0.005; // People per sq meter
-        const maturity_factor = 1.0; // Y5 Baseline
+        if (mode === 'greenery') {
+            // Mathematical Logic & Metrics Calculation
+            const total_city_area = 1000000; // Simulated 1M sq meters
+            const population_density = 0.005; // People per sq meter
+            const maturity_factor = 1.0; // Y5 Baseline
 
-        const tree_area = trees * 25;
-        const total_area_covered = tree_area + greenRoof + verticalGarden + shadeProvider + waterSprayed + (gardensIrrigated * 50);
-        const area_covered_percent = ((total_area_covered / total_city_area) * 100).toFixed(2);
+            const tree_area = trees * 25;
+            const total_area_covered = tree_area + greenRoof + verticalGarden + shadeProvider + waterSprayed + (gardensIrrigated * 50);
+            const area_covered_percent = ((total_area_covered / total_city_area) * 100).toFixed(2);
+            
+            const people_benefited = Math.round(total_area_covered * population_density);
+            const tree_impact_level = Math.round(maturity_factor * 100);
+
+            const temperature_reduction = (
+                (trees * 0.0005) +
+                (greenRoof * 0.002) +
+                (shadeProvider * 0.0015) +
+                (verticalGarden * 0.0012) +
+                (waterSprayed * 0.0008) +
+                (gardensIrrigated * 0.01)
+            ) * maturity_factor;
+
+            const heat_index_reduction = (temperature_reduction * 1.2).toFixed(2);
+
+            const co2_offset = (trees * 22) + (greenRoof * 2.5) + (verticalGarden * 1.8) + (shadeProvider * 0.5);
+            const co2_offset_tons = (co2_offset / 1000).toFixed(2);
+
+            const cost_inr = (trees * 150) + (greenRoof * 200) + (verticalGarden * 180) + (shadeProvider * 120) + (waterSprayed * 2) + (gardensIrrigated * 500);
+            
+            const max_efficiency = 0.2; 
+            const efficiency = cost_inr > 0 ? (temperature_reduction * total_area_covered) / cost_inr : 0;
+            const efficiency_score = Math.min(100, Math.round((efficiency / max_efficiency) * 100));
+
+            setResults({
+                temperature_reduction: temperature_reduction.toFixed(2),
+                heat_index_reduction,
+                co2_offset_tons,
+                cost_inr,
+                area_covered_percent,
+                people_benefited,
+                tree_impact_level,
+                efficiency_score
+            });
+        } else {
+            // Cloudburst Aftermath Logic
+            const totalRain = (rainIntensity * (duration / 60));
+            const runoff = Math.max(0, totalRain * (1 - (absorbtion / 100)));
+            const tempDrop = (totalRain * 0.15) + (absorbtion * 0.05); // Evaporative cooling + water mass
+            
+            setResults({
+                temperature_reduction: tempDrop.toFixed(2),
+                runoff_mm: runoff.toFixed(1),
+                flood_probability: Math.min(100, (runoff / 50) * 100).toFixed(0),
+                recovery_time: Math.round((runoff * 2)), // mins per mm
+                cool_duration_hrs: Math.round((tempDrop * 2))
+            });
+        }
         
-        const people_benefited = Math.round(total_area_covered * population_density);
-        const tree_impact_level = Math.round(maturity_factor * 100);
-
-        const temperature_reduction = (
-            (trees * 0.0005) +
-            (greenRoof * 0.002) +
-            (shadeProvider * 0.0015) +
-            (verticalGarden * 0.0012) +
-            (waterSprayed * 0.0008) +
-            (gardensIrrigated * 0.01)
-        ) * maturity_factor;
-
-        const heat_index_reduction = (temperature_reduction * 1.2).toFixed(2);
-
-        const co2_offset = (trees * 22) + (greenRoof * 2.5) + (verticalGarden * 1.8) + (shadeProvider * 0.5);
-        const co2_offset_tons = (co2_offset / 1000).toFixed(2);
-
-        // Calculate cost in INR
-        const cost_inr = (trees * 150) + (greenRoof * 200) + (verticalGarden * 180) + (shadeProvider * 120) + (waterSprayed * 2) + (gardensIrrigated * 500);
-        
-        const max_efficiency = 0.2; 
-        const efficiency = cost_inr > 0 ? (temperature_reduction * total_area_covered) / cost_inr : 0;
-        const efficiency_score = Math.min(100, Math.round((efficiency / max_efficiency) * 100));
-
-        setResults({
-            temperature_reduction: temperature_reduction.toFixed(2),
-            heat_index_reduction,
-            co2_offset_tons,
-            cost_inr,
-            area_covered_percent,
-            people_benefited,
-            tree_impact_level,
-            efficiency_score
-        });
-        
-        setIsInteracted(false); // Reset interaction so button disables until next slider movement
+        setIsInteracted(false); 
     };
+
 
     const sliders = [
         { label: '🌳 Tree Plantation Scale', state: trees, setter: setTrees, min: 0, max: 10000, step: 100, unit: 'trees', colors: ['#00C9B1', '#22d3ee'] },
@@ -131,6 +153,28 @@ export default function ClimateSimulator() {
                         <Zap size={10} />NEW AI METRICS
                     </div>
                 </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ display: 'flex', padding: '2px', background: 'rgba(255,255,255,0.05)', borderRadius: '8px' }}>
+                        <button 
+                            onClick={() => { setMode('greenery'); setResults(null); }}
+                            style={{
+                                padding: '4px 12px', borderRadius: '6px', border: 'none',
+                                background: mode === 'greenery' ? '#00C9B1' : 'transparent',
+                                color: mode === 'greenery' ? '#0f172a' : '#94a3b8',
+                                fontSize: '11px', fontWeight: 800, cursor: 'pointer'
+                            }}
+                        >Urban Greenery</button>
+                        <button 
+                            onClick={() => { setMode('aftermath'); setResults(null); }}
+                            style={{
+                                padding: '4px 12px', borderRadius: '6px', border: 'none',
+                                background: mode === 'aftermath' ? '#3b82f6' : 'transparent',
+                                color: mode === 'aftermath' ? '#fff' : '#94a3b8',
+                                fontSize: '11px', fontWeight: 800, cursor: 'pointer'
+                            }}
+                        >Cloudburst Aftermath</button>
+                    </div>
+                </div>
                 <button
                     onClick={() => setCollapsed(c => !c)}
                     style={{ width: '32px', height: '32px', borderRadius: '50%', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', transition: 'transform 200ms' }}
@@ -138,6 +182,7 @@ export default function ClimateSimulator() {
                 >
                     <ChevronDown size={16} style={{ transform: collapsed ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }} />
                 </button>
+
             </div>
 
             {/* Body */}
@@ -146,23 +191,18 @@ export default function ClimateSimulator() {
                     
                     {/* Controls Grid */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px', marginBottom: '24px' }}>
-                        {sliders.map((s, idx) => (
+                        {mode === 'greenery' ? sliders.map((s, idx) => (
                             <div key={idx} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
                                     <label style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 500 }}>{s.label.substring(2)}</label>
-                                    
-                                    {/* Manual Number Input */}
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                         <input 
-                                            type="number"
-                                            value={s.state}
-                                            onChange={handleSliderChange(s.setter, s.min, s.max)}
+                                            type="number" value={s.state} onChange={handleSliderChange(s.setter, s.min, s.max)}
                                             className="glass-3"
                                             style={{ 
                                                 width: '74px', padding: '4px 6px', borderRadius: '6px', 
                                                 border: `1px solid rgba(255,255,255,0.1)`, borderBottom: `2px solid ${s.colors[0]}`,
-                                                color: '#f8fafc', fontSize: '12px', outline: 'none', textAlign: 'right',
-                                                transition: 'all 200ms ease'
+                                                color: '#f8fafc', fontSize: '12px', outline: 'none', textAlign: 'right'
                                             }}
                                         />
                                         <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600, width: '40px' }}>{s.unit}</span>
@@ -182,12 +222,36 @@ export default function ClimateSimulator() {
                                         style={{ position: 'relative', zIndex: 1, width: '100%', accentColor: s.colors[0] }}
                                     />
                                 </div>
-                                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#475569' }}>
-                                    <span>{s.min.toLocaleString()}</span><span>{s.max.toLocaleString()}</span>
+                            </div>
+                        )) : [
+                            { label: '🌧️ Rainfall Intensity', state: rainIntensity, setter: setRainIntensity, min: 0, max: 200, step: 10, unit: 'mm/h', color: '#3b82f6' },
+                            { label: '⏱️ Duration', state: duration, setter: setDuration, min: 0, max: 180, step: 10, unit: 'mins', color: '#60a5fa' },
+                            { label: '🧽 Permeable Surface Action', state: absorbtion, setter: setAbsorbtion, min: 0, max: 100, step: 5, unit: '%', color: '#00C9B1' },
+                        ].map((s, idx) => (
+                            <div key={idx} style={{ background: 'rgba(255,255,255,0.03)', padding: '12px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                                    <label style={{ fontSize: '13px', color: '#94a3b8', fontWeight: 500 }}>{s.label.substring(2)}</label>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                        <input 
+                                            type="number" value={s.state} onChange={handleSliderChange(s.setter, s.min, s.max)}
+                                            style={{ 
+                                                width: '74px', padding: '4px 6px', borderRadius: '6px', background: 'rgba(10,15,30,0.5)',
+                                                border: `1px solid rgba(255,255,255,0.1)`, borderBottom: `2px solid ${s.color}`,
+                                                color: '#f8fafc', fontSize: '12px', textAlign: 'right'
+                                            }}
+                                        />
+                                        <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 600 }}>{s.unit}</span>
+                                    </div>
                                 </div>
+                                <input
+                                    type="range" min={s.min} max={s.max} step={s.step} value={s.state}
+                                    onChange={handleSliderChange(s.setter, s.min, s.max)}
+                                    style={{ width: '100%', accentColor: s.color }}
+                                />
                             </div>
                         ))}
                     </div>
+
 
                     {/* Run button */}
                     <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '24px' }}>
@@ -223,16 +287,15 @@ export default function ClimateSimulator() {
                                     display: 'flex', flexDirection: 'column', gap: '16px',
                                 }}>
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                                        <div style={{ fontSize: '11px', color: '#64748b', letterSpacing: '0.08em', fontWeight: 600, textAlign: 'center' }}>PROJECTED TEMP. CHANGE</div>
-                                        <div style={{ fontSize: '48px', fontWeight: 700, lineHeight: 1 }} className="gradient-text">
+                                        <div style={{ fontSize: '11px', color: '#64748b', letterSpacing: '0.08em', fontWeight: 600, textAlign: 'center' }}>TEMP. REDUCTION</div>
+                                        <div style={{ fontSize: '48px', fontWeight: 700, lineHeight: 1, color: mode === 'greenery' ? '#00C9B1' : '#3b82f6' }}>
                                             -{results.temperature_reduction}°C
                                         </div>
                                     </div>
                                     <div style={{ width: '100%', height: '1px', background: 'rgba(255,255,255,0.06)' }} />
                                     
-                                    {/* Sub stats strictly as requested */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', width: '100%' }}>
-                                        {[
+                                        {mode === 'greenery' ? [
                                             { label: 'CO₂ Offset', value: `${results.co2_offset_tons} t/yr` },
                                             { label: 'Est. Cost', value: `₹${results.cost_inr.toLocaleString()}` },
                                             { label: 'Area Covered', value: `${results.area_covered_percent}%` },
@@ -245,8 +308,19 @@ export default function ClimateSimulator() {
                                                 <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>{label}</span>
                                                 <span style={{ fontSize: '14px', color: '#f8fafc', fontWeight: 600 }}>{value}</span>
                                             </div>
+                                        )) : [
+                                            { label: 'Runoff Surplus', value: `${results.runoff_mm} mm` },
+                                            { label: 'Flood Risk', value: `${results.flood_probability}%` },
+                                            { label: 'Cooling Effect', value: `${results.cool_duration_hrs} hrs` },
+                                            { label: 'Recovery Time', value: `${results.recovery_time} mins` },
+                                        ].map(({ label, value }) => (
+                                            <div key={label} style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                                                <span style={{ fontSize: '10px', color: '#64748b', fontWeight: 500 }}>{label}</span>
+                                                <span style={{ fontSize: '14px', color: '#f8fafc', fontWeight: 600 }}>{value}</span>
+                                            </div>
                                         ))}
                                     </div>
+
                                 </div>
 
                                 {/* Column 2: Bar chart */}

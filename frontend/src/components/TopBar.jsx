@@ -1,4 +1,4 @@
-import { Search, RotateCcw, Bell, History, Menu } from 'lucide-react';
+import { Search, RotateCcw, Bell, History, Menu, MapPin } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { getAlerts } from '../services/api';
@@ -18,6 +18,13 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
     const [isRefreshing, setIsRefreshing] = useState(false);
     const [adminMenuOpen, setAdminMenuOpen] = useState(false);
     const [alertsSummary, setAlertsSummary] = useState({ count: 0, color: '#ef4444' });
+    const [city, setCity] = useState(localStorage.getItem('heatpulse_city') || 'amravati');
+
+    const handleCityChange = (newCity) => {
+        localStorage.setItem('heatpulse_city', newCity);
+        setCity(newCity);
+        window.location.reload(); // Hard reload to reset all component states with new city
+    };
     const location = useLocation();
     const menuRef = useRef(null);
 
@@ -94,6 +101,28 @@ export default function TopBar({ onRefresh, userRole, refreshKey }) {
             </div>
 
             <div style={{ flex: 1 }} />
+
+            {/* City Toggle */}
+            <div style={{
+                display: 'flex', alignItems: 'center', gap: '8px',
+                padding: '6px 12px', borderRadius: '10px',
+                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)',
+                cursor: 'pointer', position: 'relative',
+            }} className="glass-3">
+                <MapPin size={14} style={{ color: '#00C9B1' }} />
+                <select 
+                    value={city}
+                    onChange={(e) => handleCityChange(e.target.value)}
+                    style={{
+                        background: 'transparent', border: 'none', color: '#f8fafc',
+                        fontSize: '13px', fontWeight: 600, outline: 'none',
+                        cursor: 'pointer', appearance: 'none', paddingRight: '12px'
+                    }}
+                >
+                    <option value="amravati" style={{ background: '#0f172a' }}>Amravati</option>
+                    <option value="mumbai" style={{ background: '#0f172a' }}>Mumbai</option>
+                </select>
+            </div>
 
             {/* Refresh button */}
             <button

@@ -70,7 +70,7 @@ from typing import Optional
 
 from database import get_db, SensorReading, Zone, SessionLocal
 from data_pipeline.open_meteo import (
-    fetch_all_zones_current, AMRAVATI_ZONES
+    fetch_all_zones_current, AMRAVATI_ZONES, MUMBAI_ZONES, get_city_zones
 )
 
 import threading
@@ -215,13 +215,12 @@ ZONE_NAME_MAP = {v: k for k, v in ZONE_ID_MAP.items()}
 def short_name(full_name: str) -> str:
     if " — " in full_name:
         return full_name.replace(" — ", " - ")
-    lid = ZONE_ID_MAP.get(full_name, "?")
-    return f"Zone {lid}"
+    return full_name
 
 
 # ── Helpers ───────────────────────────────────────────────────────
 
-def get_city_avg(db: Session) -> float:
+def get_city_avg(db: Session, city: str = "amravati") -> float:
     """
     City average should be the mean of the COOLER zones only,
     or better: use the rural reference temperature from Open-Meteo
@@ -232,10 +231,12 @@ def get_city_avg(db: Session) -> float:
     
     If city_avg is already inflated by hotspots, nothing triggers.
     """
+    zones = get_city_zones(city)
     rows = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .order_by(SensorReading.recorded_at.desc())
-        .limit(len(AMRAVATI_ZONES))  # one per zone
+        .limit(len(zones))
         .all()
     )
     if not rows:
@@ -309,32 +310,36 @@ def ingest_live_data():
     db = SessionLocal()
     try:
         print(f"[{datetime.now().strftime('%H:%M:%S')}] Ingesting…")
-        weather  = fetch_all_zones_current()
-        city_avg = get_city_avg(db)
+        for city in ["amravati", "mumbai"]:
+            weather  = fetch_all_zones_current(city)
+            city_avg = get_city_avg(db, city)
+            zones_dict = get_city_zones(city)
 
-        for w in weather:
-            zone = w["zone_name"]
-            lst  = LST_MAP.get(zone,  38.0)
-            ndvi = NDVI_MAP.get(zone,  0.10)
-            hour = datetime.now().hour
+            for w in weather:
+                zone = w["zone_name"]
+                lst  = LST_MAP.get(zone,  38.0)
+                ndvi = NDVI_MAP.get(zone,  0.10)
+                hour = datetime.now().hour
 
             rd   = generate_sensor_reading(zone, lst, ndvi, hour, w)
             risk = float(calculate_heat_risk(pd.DataFrame([rd])).iloc[0])
             
             uhi, status, hot = classify_reading(rd["temperature"])
 
-            db.add(SensorReading(
-                zone_name    = zone,
-                temperature  = rd["temperature"],
-                humidity     = rd["humidity"],
-                light        = rd["light"],
-                surface_temp = rd["surface_temp"],
-                heat_risk    = risk,
-                uhi_intensity= uhi,
-                is_hotspot   = hot,
-                lat          = AMRAVATI_ZONES[zone]["lat"],
-                lng          = AMRAVATI_ZONES[zone]["lng"],
-            ))
+                # --- Localized Cloudburst Probability (CPI) ---
+                # A high (temp + humidity) with high surface delta drives updrafts
+                base_cpi = (min(rd["temperature"], 45) / 45 * 50) + (rd["humidity"] / 100 * 50)
+                if rd["surface_temp"] > 45:
+                    base_cpi = min(base_cpi + 10, 100)
+                
+                # --- Flood / Runoff Risk ---
+                # Uses CPI as the rain trigger, and impervious_fraction as the landscape filter
+                imp_frac = 0.55  # default
+                if zone in MORPH_DF.index:
+                    imp_frac = float(MORPH_DF.loc[zone, "impervious_fraction"])
+                
+                f_risk = (base_cpi * 0.7 + (imp_frac * 100) * 0.3)
+                f_risk = round(np.clip(f_risk, 0, 100), 1)
 
             zr = db.query(Zone).filter(Zone.name == zone).first()
             if zr:
@@ -345,7 +350,7 @@ def ingest_live_data():
                 zr.updated_at = datetime.utcnow()
 
         db.commit()
-        print(f"  ✓ {len(weather)} readings ingested")
+        print(f"  ✓ Background ingestion complete")
     except Exception as e:
         print(f"  ✗ {e}")
         db.rollback()
@@ -356,27 +361,52 @@ def ingest_live_data():
 def seed_zones():
     db = SessionLocal()
     try:
+        # Mumbai zone morphology (hand-calibrated)
+        MUMBAI_MORPH = {
+            "BORI": {"imp": 0.45, "bcr": 0.35, "green": 0.30},
+            "POWA": {"imp": 0.35, "bcr": 0.25, "green": 0.50},
+            "ANDR": {"imp": 0.85, "bcr": 0.65, "green": 0.05},
+            "KURL": {"imp": 0.90, "bcr": 0.70, "green": 0.02},
+            "BNDR": {"imp": 0.75, "bcr": 0.55, "green": 0.10},
+            "DADR": {"imp": 0.92, "bcr": 0.72, "green": 0.01},
+            "WRLI": {"imp": 0.88, "bcr": 0.68, "green": 0.02},
+            "CLBA": {"imp": 0.80, "bcr": 0.60, "green": 0.05},
+        }
+
         if db.query(Zone).count() == 0:
-            for zone_name, coords in AMRAVATI_ZONES.items():
-                morph = (
-                    MORPH_DF.loc[zone_name]
-                    if zone_name in MORPH_DF.index
-                    else pd.Series({})
-                )
-                db.add(Zone(
-                    name                = zone_name,
-                    lat                 = coords["lat"],
-                    lng                 = coords["lng"],
-                    building_coverage   = float(morph.get("building_coverage",   0.4)),
-                    impervious_fraction = float(morph.get("impervious_fraction", 0.55)),
-                    green_fraction      = float(morph.get("green_fraction",       0.1)),
-                    ndvi                = NDVI_MAP.get(zone_name,  0.1),
-                    lst_celsius         = LST_MAP.get(zone_name,  38.0),
-                ))
+            print("Seeding zones for Amravati and Mumbai...")
+            for city in ["amravati", "mumbai"]:
+                zones = get_city_zones(city)
+                for name, coords in zones.items():
+                    # Amravati morphology from CSV
+                    if city == "amravati":
+                        bcr = float(MORPH_DF.loc[name, "building_coverage"]) if name in MORPH_DF.index else 0.4
+                        imp = float(MORPH_DF.loc[name, "impervious_fraction"]) if name in MORPH_DF.index else 0.55
+                        grn = float(MORPH_DF.loc[name, "green_fraction"]) if name in MORPH_DF.index else 0.1
+                    else:
+                        # Mumbai morphology from local dict
+                        m = MUMBAI_MORPH.get(name, {"imp": 0.5, "bcr": 0.4, "green": 0.1})
+                        bcr, imp, grn = m["bcr"], m["imp"], m["green"]
+
+                    db.add(Zone(
+                        name                = name,
+                        lat                 = coords["lat"],
+                        lng                 = coords["lng"],
+                        building_coverage   = bcr,
+                        impervious_fraction = imp,
+                        green_fraction      = grn,
+                        ndvi                = NDVI_MAP.get(name,  0.1),
+                        lst_celsius         = LST_MAP.get(name,  38.0),
+                        description         = coords.get("description", "")
+                    ))
             db.commit()
-            print(f"✓ Seeded {len(AMRAVATI_ZONES)} zones")
+            print("  ✓ Zones seeded successfully")
+    except Exception as e:
+        print(f"  ✗ Seed failed: {e}")
+        db.rollback()
     finally:
         db.close()
+
 
 
 # ── Scheduler ─────────────────────────────────────────────────────
@@ -420,6 +450,7 @@ def city_summary(db: Session = Depends(get_db)):
     # Latest reading per zone (most recent 8 rows ordered by time desc)
     latest_rows = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .order_by(SensorReading.recorded_at.desc())
         .limit(len(AMRAVATI_ZONES) * 2)   # grab extra, dedupe below
         .all()
@@ -458,6 +489,7 @@ def city_summary(db: Session = Depends(get_db)):
     one_hour_ago = datetime.utcnow() - timedelta(hours=1)
     prev_rows = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .filter(SensorReading.recorded_at <= one_hour_ago)
         .order_by(SensorReading.recorded_at.desc())
         .limit(len(AMRAVATI_ZONES) * 2)
@@ -477,9 +509,10 @@ def city_summary(db: Session = Depends(get_db)):
     yesterday = datetime.utcnow() - timedelta(hours=24)
     prev_24 = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .filter(SensorReading.recorded_at <= yesterday)
         .order_by(SensorReading.recorded_at.desc())
-        .limit(len(AMRAVATI_ZONES))
+        .limit(len(zones))
         .all()
     )
     if prev_24:
@@ -534,6 +567,7 @@ def sensor_data(db: Session = Depends(get_db)):
             .order_by(SensorReading.recorded_at.desc())
             .first()
         )
+
         if not latest:
             continue
 
@@ -542,7 +576,7 @@ def sensor_data(db: Session = Depends(get_db)):
 
         result.append({
             "id":       letter,
-            "name":     full_name.replace(" — ", " - "),
+            "name":     short_name(full_name),
             "lat":      coords["lat"],
             "lng":      coords["lng"],
             "temp":     round(latest.temperature,  1),
@@ -562,7 +596,7 @@ def sensor_data(db: Session = Depends(get_db)):
 #  Consumed by: HeatmapPanel.jsx & LiveMapPanel.jsx
 # ══════════════════════════════════════════════════════════════════
 @router.get("/heatmap-data")
-def heatmap_data(db: Session = Depends(get_db)):
+def heatmap_data(city: str = "amravati", db: Session = Depends(get_db)):
     """
     Used by both map panels.
     Returns one entry per zone with:
@@ -572,11 +606,12 @@ def heatmap_data(db: Session = Depends(get_db)):
       - UHI intensity
       - All sensor metrics for popup display
     """
-    city_avg = get_city_avg(db)
+    city_avg = get_city_avg(db, city)
+    zones    = get_city_zones(city)
     result   = []
 
-    for full_name, coords in AMRAVATI_ZONES.items():
-        letter = ZONE_ID_MAP.get(full_name, "?")
+    for full_name, coords in zones.items():
+        letter = ZONE_ID_MAP.get(full_name, full_name)
 
         latest = (
             db.query(SensorReading)
@@ -636,6 +671,7 @@ def alerts(db: Session = Depends(get_db)):
     # Pull recent readings that breach the temperature threshold
     raw = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .filter(SensorReading.temperature >= warn)
         .order_by(SensorReading.recorded_at.desc())
         .limit(50)
@@ -676,8 +712,29 @@ def alerts(db: Session = Depends(get_db)):
 
     # Sort: CRITICAL first, then WARNING
     _order = {"CRITICAL": 0, "WARNING": 1}
+
+    # --- NEW: Flash Flood / Cloudburst Alerts ---
+    flood_risk_zone = (
+        db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
+        .filter(SensorReading.flood_risk > 70)
+        .order_by(SensorReading.recorded_at.desc())
+        .first()
+    )
+    if flood_risk_zone:
+        style = alert_style("CRITICAL")
+        result.append({
+            "id":       len(result) + 1,
+            "zone":     short_name(flood_risk_zone.zone_name),
+            "severity": "CRITICAL",
+            "details":  f"Flash Flood Risk: {flood_risk_zone.flood_risk}% (Cloudburst Index: {flood_risk_zone.cpi_score})",
+            "time":     relative_time(flood_risk_zone.recorded_at),
+            **style,
+        })
+
     result.sort(key=lambda x: _order.get(x["severity"], 9))
     return result
+
 
 
 # ══════════════════════════════════════════════════════════════════
@@ -689,19 +746,25 @@ def alerts(db: Session = Depends(get_db)):
 #        so the City Average series MUST have "avg" in its name.
 # ══════════════════════════════════════════════════════════════════
 @router.get("/predictions")
-def predictions(db: Session = Depends(get_db)):
+def predictions(city: str = "amravati", db: Session = Depends(get_db)):
 
     labels = ["Now", "+1h", "+2h", "+3h", "+4h", "+5h"]
+    zones = get_city_zones(city)
 
-    # Series colours hardcoded to match the design
-    SERIES_CONFIG = [
-        # (full_zone_name,  display_name, colour)
-        ("Zone C — Jaistambh",  "Zone C - Jaistambh",   "#ef4444"),   # hotspot — red
-        ("Zone A — Rajapeth",   "Zone A - Rajapeth",   "#00C9B1"),   # coolest — teal
-        (None,                  "City Avg", "#94a3b8"),   # avg — gray dashed
-    ]
+    if city == "mumbai":
+        SERIES_CONFIG = [
+            ("KURL", "Kurla East", "#ef4444"),    # potentially hot
+            ("BNDR", "Bandra", "#00C9B1"),        # coastal cool
+            (None, "City Avg", "#94a3b8"),
+        ]
+    else:
+        SERIES_CONFIG = [
+            ("Zone C — Jaistambh",  "Zone C - Jaistambh",   "#ef4444"),   
+            ("Zone A — Rajapeth",   "Zone A - Rajapeth",   "#00C9B1"),   
+            (None,                  "City Avg", "#94a3b8"),   
+        ]
 
-    city_avg = get_city_avg(db)
+    city_avg = get_city_avg(db, city)
     series   = []
 
     for full_name, display_name, color in SERIES_CONFIG:
@@ -817,16 +880,17 @@ def _build_city_avg_series(
 #    { Sun, Leaf, Droplets, Umbrella, Trees, TreeDeciduous }
 # ══════════════════════════════════════════════════════════════════
 @router.get("/recommendations")
-def recommendations(db: Session = Depends(get_db)):
+def recommendations(city: str = "amravati", db: Session = Depends(get_db)):
 
-    city_avg = get_city_avg(db)
+    city_avg = get_city_avg(db, city)
+    zones    = get_city_zones(city)
     recs     = []
     _id      = 0
 
     # ── Check each zone for rule triggers ─────────────────────────
     # Collect the worst offenders
     hotspot_zones = []
-    for full_name in AMRAVATI_ZONES:
+    for full_name in zones:
         latest = (
             db.query(SensorReading)
             .filter(SensorReading.zone_name == full_name)
@@ -840,9 +904,31 @@ def recommendations(db: Session = Depends(get_db)):
         key=lambda x: x[0].temperature, reverse=True
     )
 
+    # ── FLASH FLOOD: Sponge City (flood_risk > 60) ──────────────────
+    high_flood_zones = [
+        (r, z) for (r, z) in ( (db.query(SensorReading).filter(SensorReading.zone_name == f).order_by(SensorReading.recorded_at.desc()).first(), f) for f in zones )
+        if r and r.flood_risk > 60
+    ]
+    if high_flood_zones:
+        r, f = high_flood_zones[0]
+        _id += 1
+        recs.append({
+            "id":       _id,
+            "title":    "Sponge City Intervention",
+            "desc":     (
+                f"Install permeable pavements & bioswales in "
+                f"{short_name(f)} — Runoff risk {r.flood_risk}%"
+            ),
+            "priority": "CRITICAL",
+            "badgeBg":  "rgba(59,130,246,0.2)",
+            "color":    "#3b82f6",
+            "icon":     "Waves",
+        })
+
     # ── CRITICAL: Cool Roofs (surface_temp > 45 °C) ───────────────
     for reading, fname in hotspot_zones:
         if reading.surface_temp and reading.surface_temp > 45:
+
             _id += 1
             recs.append({
                 "id":       _id,
@@ -877,6 +963,7 @@ def recommendations(db: Session = Depends(get_db)):
     # ── MEDIUM: Shade Infrastructure (light > 700 lux) ────────────
     high_lux = (
         db.query(SensorReading)
+        .filter(SensorReading.zone_name.in_(zones.keys()))
         .filter(SensorReading.light > 700)
         .order_by(SensorReading.recorded_at.desc())
         .first()
@@ -899,7 +986,7 @@ def recommendations(db: Session = Depends(get_db)):
 
     # ── LOW: Green Roof Subsidies (low NDVI zones) ─────────────────
     low_ndvi_zone = None
-    for full_name in AMRAVATI_ZONES:
+    for full_name in zones:
         ndvi = NDVI_MAP.get(full_name, 0.15)
         if ndvi < 0.10:
             low_ndvi_zone = full_name

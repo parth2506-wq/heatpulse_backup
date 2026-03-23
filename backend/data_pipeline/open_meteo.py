@@ -48,6 +48,21 @@ RURAL_REFERENCE = {
     "description": "Agricultural land south of Amravati — UHI baseline",
 }
 
+MUMBAI_ZONES = {
+    "BORI": {"lat": 19.229, "lng": 72.860, "description": "Borivali"},
+    "POWA": {"lat": 19.120, "lng": 72.905, "description": "Powai Lakes"},
+    "ANDR": {"lat": 19.113, "lng": 72.835, "description": "Andheri West"},
+    "KURL": {"lat": 19.064, "lng": 72.880, "description": "Kurla East"},
+    "BNDR": {"lat": 19.055, "lng": 72.836, "description": "Bandra"},
+    "DADR": {"lat": 19.017, "lng": 72.843, "description": "Dadar"},
+    "WRLI": {"lat": 19.016, "lng": 72.816, "description": "Worli Seaface"},
+    "CLBA": {"lat": 18.906, "lng": 72.814, "description": "Colaba"},
+}
+
+def get_city_zones(city: str) -> dict:
+    return MUMBAI_ZONES if city == "mumbai" else AMRAVATI_ZONES
+
+
 
 def fetch_current_weather(lat: float, lng: float) -> dict:
     """Fetch current weather for a single coordinate."""
@@ -125,16 +140,19 @@ def fetch_rural_reference_current() -> dict:
     )
 
 
-def fetch_all_zones_current() -> list[dict]:
+def fetch_all_zones_current(city="amravati") -> list[dict]:
     """
-    Fetch current weather for all Amravati zones.
+    Fetch current weather for all zones in a specified city.
     Also fetches rural reference for UHI calculation.
     """
+    # For simplicity, using same rural reference logic for both. 
+    # A true Mumbai implementation would use a coastal rural ref.
     rural   = fetch_rural_reference_current()
     rural_t = rural.get("temperature", 32.0)
 
+    zones = get_city_zones(city)
     readings = []
-    for zone_name, coords in AMRAVATI_ZONES.items():
+    for zone_name, coords in zones.items():
         try:
             w   = fetch_current_weather(coords["lat"], coords["lng"])
             uhi = (w["temperature"] or 0) - rural_t

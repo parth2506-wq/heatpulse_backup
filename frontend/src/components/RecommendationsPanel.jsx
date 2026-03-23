@@ -1,4 +1,4 @@
-import { Lightbulb, MapPin, Sun, Leaf, Droplets, Umbrella, Trees } from 'lucide-react';
+import { Lightbulb, MapPin, Sun, Leaf, Droplets, Umbrella, Trees, Waves } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getRecommendations } from '../services/api';
@@ -11,7 +11,9 @@ const ICON_MAP = {
     Umbrella,
     Trees,
     TreeDeciduous: Trees,
+    Waves,
 };
+
 
 // Map priority level to color/style
 const PRIORITY_STYLE = {
