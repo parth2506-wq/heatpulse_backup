@@ -62,8 +62,20 @@ def generate_sensor_reading(zone_name:    str,
     humidity  = float(np.clip(humidity, 10, 90))
 
     # Light intensity (W/m² → lux, ~93 lux per W/m²)
-    base_solar = base_weather.get("solar_radiation", 450)
-    light_lux  = max(0.0, base_solar * 93 + np.random.normal(0, 20))
+    base_solar = base_weather.get("solar_radiation", 300)
+    # Open-Meteo solar_radiation is in W/m²
+    # Typical Amravati March noon: ~800 W/m²
+    # Convert: 1 W/m² ≈ 93 lux for direct sunlight
+    # But cap at realistic maximum and add noise
+    hour = datetime.now().hour
+    if hour < 6 or hour > 19:
+        light_lux = max(0, np.random.normal(0, 5))   # night — near zero
+    else:
+        light_lux = min(
+            base_solar * 93,
+            95000                # physical maximum of sunlight
+        )
+        light_lux = max(0, light_lux + np.random.normal(0, 800))
 
     return {
         "zone_name":    zone_name,

@@ -154,14 +154,30 @@ def short_name(full_name: str) -> str:
 # ── Helpers ───────────────────────────────────────────────────────
 
 def get_city_avg(db: Session) -> float:
+    """
+    City average should be the mean of the COOLER zones only,
+    or better: use the rural reference temperature from Open-Meteo
+    as the baseline for UHI calculation.
+    
+    For hotspot detection:
+    hotspot = zone_temp > city_avg + 2.5
+    
+    If city_avg is already inflated by hotspots, nothing triggers.
+    """
     rows = (
         db.query(SensorReading)
         .order_by(SensorReading.recorded_at.desc())
-        .limit(8).all()
+        .limit(len(AMRAVATI_ZONES))  # one per zone
+        .all()
     )
     if not rows:
-        return 36.0
-    return float(np.mean([r.temperature for r in rows]))
+        return 34.0
+
+    temps = [r.temperature for r in rows]
+    
+    # Use median instead of mean — more robust against outlier hotspots
+    # pushing the average up and masking the UHI signal
+    return float(np.median(temps))
 
 
 def heat_risk_score(city_avg: float) -> int:
@@ -339,26 +355,33 @@ def city_summary(db: Session = Depends(get_db)):
     city_avg = get_city_avg(db)
 
     # Count hotspots in the latest round of readings (1 per zone)
-    active_hotspots = (
-        db.query(SensorReading)
-        .filter(SensorReading.is_hotspot == True)
-        .order_by(SensorReading.recorded_at.desc())
-        .limit(len(AMRAVATI_ZONES))
-        .count()
-    )
+    active_hotspots = 0
+    for full_name in AMRAVATI_ZONES.keys():
+        latest = (
+            db.query(SensorReading)
+            .filter(SensorReading.zone_name == full_name)
+            .order_by(SensorReading.recorded_at.desc())
+            .first()
+        )
+        if latest and latest.is_hotspot:
+            active_hotspots += 1
 
     # Compare to readings ~1 hour ago to get the delta
     one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    prev_hotspots = (
-        db.query(SensorReading)
-        .filter(
-            SensorReading.is_hotspot == True,
-            SensorReading.recorded_at <= one_hour_ago,
+    prev_hotspots = 0
+    for full_name in AMRAVATI_ZONES.keys():
+        prev = (
+            db.query(SensorReading)
+            .filter(
+                SensorReading.zone_name == full_name,
+                SensorReading.recorded_at <= one_hour_ago,
+            )
+            .order_by(SensorReading.recorded_at.desc())
+            .first()
         )
-        .order_by(SensorReading.recorded_at.desc())
-        .limit(len(AMRAVATI_ZONES))
-        .count()
-    )
+        if prev and prev.is_hotspot:
+            prev_hotspots += 1
+
     hotspots_delta = active_hotspots - prev_hotspots
 
     # avgTempDelta: compare to ~24 h ago
@@ -429,6 +452,72 @@ def sensor_data(db: Session = Depends(get_db)):
         })
 
     # Sort A → H so the list is stable
+    result.sort(key=lambda x: x["id"])
+    return result
+
+
+# ══════════════════════════════════════════════════════════════════
+#  /api/heatmap-data
+#  Consumed by: HeatmapPanel.jsx & LiveMapPanel.jsx
+# ══════════════════════════════════════════════════════════════════
+@router.get("/heatmap-data")
+def heatmap_data(db: Session = Depends(get_db)):
+    """
+    Used by both map panels.
+    Returns one entry per zone with:
+      - Real coordinates (lat/lng)
+      - Live temperature from DB
+      - Classification (hotspot/warm/cool)
+      - UHI intensity
+      - All sensor metrics for popup display
+    """
+    city_avg = get_city_avg(db)
+    result   = []
+
+    for full_name, coords in AMRAVATI_ZONES.items():
+        letter = ZONE_ID_MAP.get(full_name, "?")
+
+        latest = (
+            db.query(SensorReading)
+            .filter(SensorReading.zone_name == full_name)
+            .order_by(SensorReading.recorded_at.desc())
+            .first()
+        )
+        if not latest:
+            continue
+
+        delta  = latest.temperature - city_avg
+        status = zone_status(latest.temperature, city_avg)
+
+        result.append({
+            # Letter id — SensorPanel / LiveMapPanel use this
+            "id":            letter,
+            # Real GPS coordinates — LiveMapPanel places markers here
+            "lat":           coords["lat"],
+            "lng":           coords["lng"],
+            # Full display name for popups
+            "label":         full_name,
+            # Live sensor values
+            "temp":          round(latest.temperature,  1),
+            "surface":       round(latest.surface_temp or 0, 1),
+            "humidity":      round(latest.humidity     or 0, 0),
+            "lux":           round(latest.light        or 0, 0),
+            "risk":          round(latest.heat_risk    or 0, 0),
+            # UHI
+            "uhi":           round(delta, 2),
+            "cityAvg":       round(city_avg, 1),
+            # Status string
+            "status":        status,
+            "isHotspot":     latest.is_hotspot,
+            # Classification for color coding
+            "classification": (
+                "hotspot" if delta > HOTSPOT_THRESHOLD else
+                "warm"    if delta > 0 else
+                "cool"
+            ),
+            "recordedAt":    latest.recorded_at.isoformat(),
+        })
+
     result.sort(key=lambda x: x["id"])
     return result
 
