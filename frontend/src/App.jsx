@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import './index.css';
 import Sidebar from './components/Sidebar';
 import TopBar from './components/TopBar';
+import { ThresholdProvider } from './context/ThresholdContext';
 
 // Import Pages
 import {
@@ -132,22 +133,24 @@ export default function App() {
   };
 
   return (
-    <BrowserRouter>
-       <Routes>
-           <Route path="/login" element={
-               isAuthenticated ? (
-                  <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />
-               ) : (
-                  <Login onLogin={handleLogin} />
-               )
-           } />
-           
-           <Route path="/*" element={
-               <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole}>
-                  <MainLayout isAuthenticated={isAuthenticated} userRole={userRole} setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />
-               </ProtectedRoute>
-           } />
-       </Routes>
-    </BrowserRouter>
+    <ThresholdProvider>
+      <BrowserRouter>
+         <Routes>
+             <Route path="/login" element={
+                 isAuthenticated ? (
+                    <Navigate to={userRole === 'admin' ? '/admin' : '/dashboard'} replace />
+                 ) : (
+                    <Login onLogin={handleLogin} />
+                 )
+             } />
+             
+             <Route path="/*" element={
+                 <ProtectedRoute isAuthenticated={isAuthenticated} userRole={userRole}>
+                    <MainLayout isAuthenticated={isAuthenticated} userRole={userRole} setIsAuthenticated={setIsAuthenticated} setUserRole={setUserRole} />
+                 </ProtectedRoute>
+             } />
+         </Routes>
+      </BrowserRouter>
+    </ThresholdProvider>
   );
 }
