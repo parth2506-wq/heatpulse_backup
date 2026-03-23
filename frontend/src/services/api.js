@@ -1,8 +1,14 @@
-const BASE_URL = 'http://localhost:80';
+const BASE_URL = 'http://localhost:8001';
 
-async function fetchAPI(url) {
+async function fetchAPI(url, options = {}) {
+    const defaultOptions = {
+        headers: {
+            'Content-Type': 'application/json',
+        },
+    };
+    
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, { ...defaultOptions, ...options });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     } catch (error) {
@@ -24,5 +30,10 @@ export const getSensorData      = () => fetchAPI(`${BASE_URL}/api/sensor-data${g
 export const getPredictions     = () => fetchAPI(`${BASE_URL}/api/predictions${getSettings()}`);
 export const getRecommendations = () => fetchAPI(`${BASE_URL}/api/recommendations${getSettings()}`);
 export const getAlerts          = () => fetchAPI(`${BASE_URL}/api/alerts${getSettings()}`);
-export const getZoneDetails     = (zone) => fetchAPI(`${BASE_URL}/api/zone-details?zone_name=${encodeURIComponent(zone)}`);
+export const getZoneDetails     = (zone) => fetchAPI(`${BASE_URL}/api/zone-details?zone_name=${encodeURIComponent(zone)}&city=${localStorage.getItem('heatpulse_city') || 'amravati'}`);
 export const getFloodStats      = () => fetchAPI(`${BASE_URL}/api/flood-stats${getSettings()}`);
+
+export const saveSettings = (settings) => fetchAPI(`${BASE_URL}/api/settings`, {
+    method: 'POST',
+    body: JSON.stringify(settings)
+});
