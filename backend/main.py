@@ -354,7 +354,6 @@ def city_summary(warn: float = 35.0, crit: float = 38.5, db: Session = Depends(g
 
     city_avg = get_city_avg(db)
 
-<<<<<<< HEAD
     # Count hotspots based on user-defined critical threshold
     latest_readings = (
         db.query(SensorReading)
@@ -374,36 +373,6 @@ def city_summary(warn: float = 35.0, crit: float = 38.5, db: Session = Depends(g
         .all()
     )
     prev_hotspots = sum(1 for r in prev_round if r.temperature >= crit)
-=======
-    # Count hotspots in the latest round of readings (1 per zone)
-    active_hotspots = 0
-    for full_name in AMRAVATI_ZONES.keys():
-        latest = (
-            db.query(SensorReading)
-            .filter(SensorReading.zone_name == full_name)
-            .order_by(SensorReading.recorded_at.desc())
-            .first()
-        )
-        if latest and latest.is_hotspot:
-            active_hotspots += 1
-
-    # Compare to readings ~1 hour ago to get the delta
-    one_hour_ago = datetime.utcnow() - timedelta(hours=1)
-    prev_hotspots = 0
-    for full_name in AMRAVATI_ZONES.keys():
-        prev = (
-            db.query(SensorReading)
-            .filter(
-                SensorReading.zone_name == full_name,
-                SensorReading.recorded_at <= one_hour_ago,
-            )
-            .order_by(SensorReading.recorded_at.desc())
-            .first()
-        )
-        if prev and prev.is_hotspot:
-            prev_hotspots += 1
-
->>>>>>> b2a4a68a0b1230c5826eb97ecd2d3eba864b64dd
     hotspots_delta = active_hotspots - prev_hotspots
 
     # avgTempDelta: compare to ~24 h ago
