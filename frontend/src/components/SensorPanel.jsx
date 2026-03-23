@@ -1,12 +1,11 @@
-import { Activity, ChevronDown, Search, Battery, Wifi, MapPin, Gauge, X } from 'lucide-react';
+import { Activity, ChevronDown, Search, X, Battery, Wifi, MapPin, Gauge } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { getSensorData } from '../services/api';
-import SensorDetailModal from './SensorDetailModal';
 
 function getRiskGradient(risk) {
     if (risk < 40) return 'linear-gradient(90deg, #00C9B1, #22d3ee)';
     if (risk < 70) return 'linear-gradient(90deg, #00C9B1, #f59e0b)';
-    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #ef4444)'; 
+    return 'linear-gradient(90deg, #00C9B1, #f59e0b, #eab308)'; 
 }
 
 // Custom animated SVG Sparkline for the Modal
@@ -39,10 +38,10 @@ export default function SensorPanel() {
 
     function getZoneColors(temp) {
         if (temp >= critTemp) return { 
-            color: '#ef4444', accentColor: '#ef4444', hotspot: true, isCritical: true, 
-            glassClass: 'glass-red',
-            bgGradient: 'radial-gradient(circle, rgba(239,68,68,0.12) 0%, transparent 70%)',
-            badgeBg: 'rgba(239,68,68,0.2)'
+            color: '#eab308', accentColor: '#eab308', hotspot: true, isCritical: true, 
+            glassClass: 'glass-yellow',
+            bgGradient: 'radial-gradient(circle, rgba(234,179,8,0.12) 0%, transparent 70%)',
+            badgeBg: 'rgba(234,179,8,0.2)'
         };
         if (temp >= warnTemp) return { 
             color: '#f97316', accentColor: '#f97316', hotspot: true, isCritical: false,
@@ -191,8 +190,88 @@ export default function SensorPanel() {
                 </div>
             </div>
 
+            {/* Modal Overlay container */}
             {selectedSensor && (
-                <SensorDetailModal sensor={selectedSensor} onClose={() => setSelectedSensor(null)} />
+                <div
+                    style={{
+                        position: 'fixed', inset: 0, zIndex: 9999,
+                        background: 'rgba(10, 15, 30, 0.7)', backdropFilter: 'blur(12px)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        animation: 'fadeIn 200ms ease'
+                    }}
+                    onClick={() => setSelectedSensor(null)} // click backdrop to close
+                >
+                    {/* Modal Box */}
+                    <div
+                        className="glass-1"
+                        style={{
+                            width: '400px', maxWidth: '90%', borderRadius: '24px', padding: '24px',
+                            boxShadow: `0 30px 60px rgba(0,0,0,0.6), 0 0 0 1px ${selectedSensor.accentColor}40`,
+                            position: 'relative',
+                            display: 'flex', flexDirection: 'column', gap: '20px'
+                        }}
+                        onClick={e => e.stopPropagation()} // prevent clicks inside from closing
+                    >
+                        {/* Close Button */}
+                        <button
+                            onClick={() => setSelectedSensor(null)}
+                            style={{ position: 'absolute', top: '20px', right: '20px', width: '32px', height: '32px', borderRadius: '16px', border: 'none', background: 'rgba(255,255,255,0.05)', color: '#94a3b8', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
+                            className="card-hover"
+                        >
+                            <X size={16} />
+                        </button>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            <div style={{ width: '48px', height: '48px', borderRadius: '16px', background: `${selectedSensor.accentColor}20`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <MapPin size={24} style={{ color: selectedSensor.color }} />
+                            </div>
+                            <div>
+                                <h2 style={{ fontSize: '20px', fontWeight: 700, color: '#f8fafc', margin: 0 }}>{selectedSensor.name || `Zone ${selectedSensor.id}`}</h2>
+                                <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0', fontFamily: 'monospace' }}>LAT: 20.{Math.floor(Math.random() * 9000) + 1000} · LNG: 77.{Math.floor(Math.random() * 9000) + 1000}</p>
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '16px' }}>
+                            <div style={{ flex: 1, padding: '16px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', marginBottom: '8px' }}>
+                                    <Battery size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>POWER STATE</span>
+                                </div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#f8fafc' }}>
+                                    {Math.floor(Math.random() * 40) + 60}%
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#00C9B1', marginTop: '4px' }}>Charging (Solar)</div>
+                            </div>
+                            <div style={{ flex: 1, padding: '16px', borderRadius: '16px', background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8', marginBottom: '8px' }}>
+                                    <Wifi size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>CONNECTIVITY</span>
+                                </div>
+                                <div style={{ fontSize: '18px', fontWeight: 700, color: '#f8fafc' }}>
+                                    -42 dBm
+                                </div>
+                                <div style={{ fontSize: '11px', color: '#00C9B1', marginTop: '4px' }}>Excellent Signal</div>
+                            </div>
+                        </div>
+
+                        <div style={{ padding: '20px', borderRadius: '16px', background: 'rgba(0,0,0,0.2)', border: '1px solid rgba(255,255,255,0.05)', position: 'relative' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#94a3b8' }}>
+                                    <Gauge size={14} />
+                                    <span style={{ fontSize: '12px', fontWeight: 600 }}>24H THERMAL TREND</span>
+                                </div>
+                                <span style={{ fontSize: '14px', fontWeight: 700, color: selectedSensor.color }}>{selectedSensor.temp}°C NOW</span>
+                            </div>
+                            <Sparkline color={selectedSensor.color} />
+                            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '8px', fontSize: '10px', color: '#64748b' }}>
+                                <span>Yesterday</span>
+                                <span>Last 6h</span>
+                                <span>Present</span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
             )}
         </>
     );

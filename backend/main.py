@@ -93,6 +93,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",    # Vite dev server
         "http://127.0.0.1:5173",
+        "http://localhost:5174",    # Secondary Vite port
+        "http://127.0.0.1:5174",
         "http://localhost:3000",
         "http://127.0.0.1:3000",
     ],
@@ -214,9 +216,9 @@ def alert_style(severity: str) -> dict:
     """
     if severity == "CRITICAL":
         return {
-            "color":     "#ef4444",
-            "badgeBg":   "rgba(239,68,68,0.2)",
-            "cardClass": "glass-red",
+            "color":     "#eab308",
+            "badgeBg":   "rgba(234,179,8,0.2)",
+            "cardClass": "glass-yellow",
             "ping":      True,
         }
     if severity == "WARNING":
