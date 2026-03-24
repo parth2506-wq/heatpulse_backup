@@ -6,7 +6,7 @@ async function fetchAPI(url, options = {}) {
             'Content-Type': 'application/json',
         },
     };
-    
+
     try {
         const response = await fetch(url, { ...defaultOptions, ...options });
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -24,14 +24,16 @@ const getSettings = () => {
     return `?warn=${warn}&crit=${crit}&city=${city}`;
 };
 
-export const getCitySummary     = () => fetchAPI(`${BASE_URL}/api/city-summary${getSettings()}`);
-export const getHeatmapData     = () => fetchAPI(`${BASE_URL}/api/heatmap-data${getSettings()}`);
-export const getSensorData      = () => fetchAPI(`${BASE_URL}/api/sensor-data${getSettings()}`);
-export const getPredictions     = () => fetchAPI(`${BASE_URL}/api/predictions${getSettings()}`);
+export const getCitySummary = () => fetchAPI(`${BASE_URL}/api/city-summary${getSettings()}`);
+export const getHeatmapData = () => fetchAPI(`${BASE_URL}/api/heatmap-data${getSettings()}`);
+export const getSensorData = () => fetchAPI(`${BASE_URL}/api/sensor-data${getSettings()}`);
+export const getPredictions = () => fetchAPI(`${BASE_URL}/api/predictions${getSettings()}`);
 export const getRecommendations = () => fetchAPI(`${BASE_URL}/api/recommendations${getSettings()}`);
-export const getAlerts          = () => fetchAPI(`${BASE_URL}/api/alerts${getSettings()}`);
-export const getZoneDetails     = (zone) => fetchAPI(`${BASE_URL}/api/zone-details?zone_name=${encodeURIComponent(zone)}&city=${localStorage.getItem('heatpulse_city') || 'amravati'}`);
-export const getFloodStats      = () => fetchAPI(`${BASE_URL}/api/flood-stats${getSettings()}`);
+export const getFloodStats = (city = localStorage.getItem('heatpulse_city') || 'amravati') =>
+    fetchAPI(`${BASE_URL}/api/flood-stats?city=${city}`);
+export const getAlerts = () => fetchAPI(`${BASE_URL}/api/alerts${getSettings()}`);
+export const getZoneDetails = (zone) => fetchAPI(`${BASE_URL}/api/zone-details?zone_name=${encodeURIComponent(zone)}&city=${localStorage.getItem('heatpulse_city') || 'amravati'}`);
+
 
 export const saveSettings = (settings) => fetchAPI(`${BASE_URL}/api/settings`, {
     method: 'POST',

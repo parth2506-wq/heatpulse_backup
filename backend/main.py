@@ -98,6 +98,7 @@ from data_pipeline.synthetic_sensors import (
     generate_sensor_reading, calculate_heat_risk
 )
 from data_pipeline.feature_builder  import build_prediction_features
+from data_pipeline.flood_features    import compute_cpi, compute_runoff_risk
 
 
 # ── App & CORS ────────────────────────────────────────────────────
@@ -249,6 +250,8 @@ def get_city_avg(db: Session, city: str = "amravati") -> float:
     return float(np.median(temps))
 
 
+
+
 def heat_risk_score(city_avg: float) -> int:
     """0-100 score calibrated to Vidarbha range 28-48 °C."""
     return int(np.clip((city_avg - 28) / 20 * 100, 0, 100))
@@ -326,18 +329,32 @@ def ingest_live_data():
                 
                 uhi, status, hotspot = classify_reading(rd["temperature"])
 
-                # --- Localized Cloudburst Probability (CPI) ---
-                base_cpi = (min(rd["temperature"], 45) / 45 * 50) + (rd["humidity"] / 100 * 50)
-                if rd["surface_temp"] > 45:
-                    base_cpi = min(base_cpi + 10, 100)
+                # --- Advanced Localized Cloudburst Probability (CPI) ---
+                base_cpi = compute_cpi(
+                    temp          = rd["temperature"],
+                    humidity      = rd["humidity"],
+                    uhi_intensity = uhi,
+                    wind_speed    = rd["wind_speed"],
+                    hour          = hour,
+                    cloud_cover   = rd["cloud_cover"],
+                    cape          = rd["cape"],
+                    lifted_index  = rd["lifted_index"],
+                    precipitation = rd["precipitation"],
+                )
                 
-                # --- Flood / Runoff Risk ---
+                # --- Advanced Flood / Runoff Risk ---
                 imp_frac = 0.55
+                ndvi_val = rd["ndvi"]
                 if zone in MORPH_DF.index:
                     imp_frac = float(MORPH_DF.loc[zone, "impervious_fraction"])
                 
-                f_risk = (base_cpi * 0.7 + (imp_frac * 100) * 0.3)
-                f_risk = round(np.clip(f_risk, 0, 100), 1)
+                f_risk = compute_runoff_risk(
+                    impervious_fraction = imp_frac,
+                    green_fraction      = 1.0 - imp_frac, # Simplified proxy
+                    ndvi                = ndvi_val,
+                    precipitation       = rd["precipitation"],
+                    uhi_intensity       = uhi,
+                )
 
                 # Persist a SensorReading row for historical data
                 coords = zones_dict.get(zone, {})
@@ -428,14 +445,15 @@ def seed_zones():
 
 # ── Scheduler ─────────────────────────────────────────────────────
 scheduler = BackgroundScheduler()
-scheduler.add_job(ingest_live_data, "interval", seconds=60, id="ingest")
+scheduler.add_job(ingest_live_data, "interval", seconds=300, id="ingest")
 scheduler.start()
 
 
 @app.on_event("startup")
 async def startup():
     seed_zones()
-    ingest_live_data()
+    # Run first ingestion in a thread so we don't block app startup
+    threading.Thread(target=ingest_live_data, daemon=True).start()
     print("✓ Heat-Pulse AI — Amravati — port 8001")
 
 
@@ -1111,6 +1129,128 @@ def flood_stats(city: str = "amravati", db: Session = Depends(get_db)):
         "avgRisk": avg_risk,
         "maxCPI":  max_cpi,
         "vulnerability": vulnerability[:5]
+    }
+
+# Add to backend/main.py inside the router
+
+# Load flood models at startup (alongside temperature model)
+FLOOD_ML_DIR = Path(__file__).parent / "ml"
+try:
+    cpi_model     = joblib.load(FLOOD_ML_DIR / "cpi_model.pkl")
+    runoff_model  = joblib.load(FLOOD_ML_DIR / "runoff_model.pkl")
+    flood_features = joblib.load(FLOOD_ML_DIR / "flood_features.pkl")
+    FLOOD_LOADED  = True
+    print("✓ Flood models loaded")
+except Exception as e:
+    FLOOD_LOADED = False
+    print(f"✗ Flood models not loaded ({e}) — run ml/train_flood.py")
+
+
+@router.get("/flood-stats")
+def flood_stats(
+    city: str = "Amravati",
+    db: Session = Depends(get_db)
+):
+    """
+    Called by FloodPage.jsx via getFloodStats().
+    Returns: { maxCPI, avgRisk, vulnerability: [{zone, risk, cpi, status}] }
+    """
+    from data_pipeline.flood_features import (
+        compute_cpi, compute_runoff_risk, build_flood_features
+    )
+
+    vulnerability = []
+
+    for full_name, coords in AMRAVATI_ZONES.items():
+        # Get latest sensor reading for this zone
+        latest = (
+            db.query(SensorReading)
+            .filter(SensorReading.zone_name == full_name)
+            .order_by(SensorReading.recorded_at.desc())
+            .first()
+        )
+        if not latest:
+            continue
+
+        zone_letter = ZONE_ID_MAP.get(full_name, "?")
+        short_name  = full_name.split("—")[-1].strip()
+
+        # Build feature row for prediction
+        feat_row = {
+            "temperature":         latest.temperature,
+            "humidity":            latest.humidity or 40,
+            "surface_temp":        latest.surface_temp or 45,
+            "uhi_intensity":       latest.uhi_intensity or 0,
+            "wind_speed":          3.0,
+            "cloud_cover":         30,
+            "cape":                0,
+            "dew_pt_depression":   0,
+            "impervious_fraction": float(
+                MORPH_DF.loc[full_name, "impervious_fraction"]
+            ) if full_name in MORPH_DF.index else 0.55,
+            "green_fraction":      float(
+                MORPH_DF.loc[full_name, "green_fraction"]
+            ) if full_name in MORPH_DF.index else 0.1,
+            "ndvi":                NDVI_MAP.get(full_name, 0.1),
+            "hour_of_day":         datetime.now().hour,
+            "day_of_year":         datetime.now().timetuple().tm_yday,
+            "month":               datetime.now().month,
+            "zone_encoded":        list(AMRAVATI_ZONES.keys()).index(full_name),
+        }
+
+        # CPI score — use model if loaded, else formula
+        if FLOOD_LOADED:
+            feat_df = pd.DataFrame([feat_row])
+            feat_df = feat_df.reindex(columns=flood_features, fill_value=0)
+            cpi_prob  = float(cpi_model.predict_proba(feat_df)[0][1]) * 100
+            runoff_pct = float(runoff_model.predict(feat_df)[0])
+        else:
+            # Direct formula fallback
+            cpi_prob = compute_cpi(
+                temp          = latest.temperature,
+                humidity      = latest.humidity or 40,
+                uhi_intensity = latest.uhi_intensity or 0,
+                cape          = 0,
+                lifted_index  = 0,
+                wind_speed    = 3.0,
+                hour          = datetime.now().hour,
+                precipitation = 0,
+            )
+            runoff_pct = compute_runoff_risk(
+                impervious_fraction = feat_row["impervious_fraction"],
+                green_fraction      = feat_row["green_fraction"],
+                ndvi                = feat_row["ndvi"],
+                precipitation       = 0,
+                uhi_intensity       = latest.uhi_intensity or 0,
+            )
+
+        # Status classification
+        if cpi_prob > 70 or runoff_pct > 75:
+            status = "CRITICAL"
+        elif cpi_prob > 40 or runoff_pct > 50:
+            status = "WARNING"
+        else:
+            status = "LOW"
+
+        vulnerability.append({
+            "zone":   short_name,
+            "risk":   round(runoff_pct, 1),
+            "cpi":    round(cpi_prob, 1),
+            "status": status,
+        })
+
+    # Sort by runoff risk descending — worst zones first
+    vulnerability.sort(key=lambda x: x["risk"], reverse=True)
+
+    max_cpi  = max((v["cpi"]  for v in vulnerability), default=0)
+    avg_risk = round(
+        sum(v["risk"] for v in vulnerability) / len(vulnerability), 1
+    ) if vulnerability else 0
+
+    return {
+        "maxCPI":        round(max_cpi, 1),
+        "avgRisk":       avg_risk,
+        "vulnerability": vulnerability,
     }
 
 

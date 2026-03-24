@@ -86,6 +86,11 @@ def generate_sensor_reading(zone_name:    str,
         "hour_of_day":  hour,
         "ndvi":         round(float(ndvi),         4),
         "lst_celsius":  round(float(lst_celsius),  2),
+        "wind_speed":   base_weather.get("wind_speed", 5.0),
+        "cloud_cover":  base_weather.get("cloud_cover", 20.0),
+        "precipitation": base_weather.get("precipitation", 0.0),
+        "cape":         base_weather.get("cape", 0.0),
+        "lifted_index": base_weather.get("lifted_index", 0.0),
         "timestamp":    datetime.now().replace(
             hour=hour, minute=0, second=0, microsecond=0
         ).isoformat(),
